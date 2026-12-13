@@ -1,0 +1,4538 @@
+{
+ "template": {
+  "file": "Harmony-V5.pdf",
+  "sha256": "d0fbd5210e3241d2c6c00ed412a8914dcc97589ea8fe64107de30be99b2612f6",
+  "pages": 14,
+  "widget_count": 218,
+  "page_size_pt": [
+   594.96,
+   841.92
+  ],
+  "drive_source": "https://drive.google.com/file/d/1ckTh5g8G2uPQJnloildlpgAAkVHNfvSe/view",
+  "languages": {
+   "he": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "en": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  }
+ },
+ "rules": {
+  "date_format": "DD/MM/YYYY",
+  "timezone": "Asia/Jerusalem",
+  "eur_decimals": 2,
+  "percent_suffix": "%",
+  "leading_zero_fields_are_text": true,
+  "application_id": "always blank",
+  "officer": {
+   "he": "סיוון מנחם",
+   "en": "Sivan Menahem"
+  },
+  "signature_pages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14
+  ],
+  "signed_date_pages": [
+   3,
+   4,
+   7,
+   10,
+   11,
+   14
+  ],
+  "officer_signature_targets": [
+   "he_7_officer_signature",
+   "en_7_officer_signature"
+  ]
+ },
+ "fields": {
+  "project": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:projects",
+   "labels": {
+    "he": "פרויקט",
+    "en": "Project"
+   },
+   "when": null,
+   "key": "project",
+   "targets": [
+    {
+     "name": "he_1_project",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      301.5,
+      116.5,
+      563.0,
+      140.5
+     ],
+     "label": "פרויקט"
+    },
+    {
+     "name": "he_2_project",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      301.5,
+      116.5,
+      563.0,
+      140.5
+     ],
+     "label": "פרויקט"
+    },
+    {
+     "name": "en_1_project",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      116.5,
+      293.5,
+      140.5
+     ],
+     "label": "Project"
+    },
+    {
+     "name": "en_2_project",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      116.5,
+      293.5,
+      140.5
+     ],
+     "label": "Project"
+    }
+   ]
+  },
+  "application_id": {
+   "source": "process",
+   "phase": "never",
+   "format": "empty",
+   "labels": {
+    "he": "מספר בקשה",
+    "en": "Application ID"
+   },
+   "when": null,
+   "note": "Always left blank in all four instances (spec).",
+   "key": "application_id",
+   "targets": [
+    {
+     "name": "he_1_application_id",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      116.5,
+      293.5,
+      140.5
+     ],
+     "label": "מספר בקשה"
+    },
+    {
+     "name": "he_2_application_id",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      116.5,
+      293.5,
+      140.5
+     ],
+     "label": "מספר בקשה"
+    },
+    {
+     "name": "en_1_application_id",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      301.5,
+      116.5,
+      563.0,
+      140.5
+     ],
+     "label": "Application ID"
+    },
+    {
+     "name": "en_2_application_id",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      301.5,
+      116.5,
+      563.0,
+      140.5
+     ],
+     "label": "Application ID"
+    }
+   ]
+  },
+  "first_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "שם פרטי",
+    "en": "First name"
+   },
+   "when": null,
+   "key": "first_name",
+   "targets": [
+    {
+     "name": "he_1_first_name",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      192.5,
+      563.0,
+      216.5
+     ],
+     "label": "שם פרטי"
+    },
+    {
+     "name": "en_1_first_name",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      192.5,
+      203.7,
+      216.5
+     ],
+     "label": "First name"
+    }
+   ]
+  },
+  "last_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "שם משפחה",
+    "en": "Last name"
+   },
+   "when": null,
+   "key": "last_name",
+   "targets": [
+    {
+     "name": "he_1_last_name",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      192.5,
+      383.3,
+      216.5
+     ],
+     "label": "שם משפחה"
+    },
+    {
+     "name": "en_1_last_name",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      192.5,
+      383.3,
+      216.5
+     ],
+     "label": "Last name"
+    }
+   ]
+  },
+  "full_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "שם מלא בתעודה",
+    "en": "Full legal name"
+   },
+   "when": null,
+   "note": "Entered explicitly as on the ID document; never derived from first+last.",
+   "key": "full_name",
+   "targets": [
+    {
+     "name": "he_1_full_name",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      192.5,
+      203.7,
+      216.5
+     ],
+     "label": "שם מלא בתעודה"
+    },
+    {
+     "name": "he_3_full_name",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      391.3,
+      611.6,
+      563.0,
+      637.5
+     ],
+     "label": "שם מלא בתעודה"
+    },
+    {
+     "name": "he_7_full_name",
+     "page": 7,
+     "lang": "he",
+     "section_page": 7,
+     "rect": [
+      436.2,
+      559.8,
+      563.0,
+      580.8
+     ],
+     "label": "שם מלא בתעודה"
+    },
+    {
+     "name": "en_1_full_name",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      192.5,
+      563.0,
+      216.5
+     ],
+     "label": "Full legal name"
+    },
+    {
+     "name": "en_3_full_name",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      628.6,
+      203.7,
+      654.6
+     ],
+     "label": "Full legal name"
+    },
+    {
+     "name": "en_7_full_name",
+     "page": 14,
+     "lang": "en",
+     "section_page": 7,
+     "rect": [
+      32.0,
+      610.3,
+      158.8,
+      631.3
+     ],
+     "label": "Full legal name"
+    }
+   ]
+  },
+  "id_number": {
+   "source": "client",
+   "phase": "submit",
+   "format": "digits_text",
+   "labels": {
+    "he": "תעודת זהות",
+    "en": "National ID"
+   },
+   "when": null,
+   "key": "id_number",
+   "targets": [
+    {
+     "name": "he_1_id_number",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      436.2,
+      234.5,
+      563.0,
+      258.5
+     ],
+     "label": "תעודת זהות"
+    },
+    {
+     "name": "he_3_id_number",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      211.7,
+      611.6,
+      383.3,
+      637.5
+     ],
+     "label": "תעודת זהות"
+    },
+    {
+     "name": "en_1_id_number",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      234.5,
+      158.8,
+      258.5
+     ],
+     "label": "National ID"
+    },
+    {
+     "name": "en_3_id_number",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      211.7,
+      628.6,
+      383.3,
+      654.6
+     ],
+     "label": "National ID"
+    }
+   ]
+  },
+  "birth_date": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תאריך לידה",
+    "en": "Date of birth"
+   },
+   "when": null,
+   "key": "birth_date",
+   "targets": [
+    {
+     "name": "he_1_birth_date",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      301.5,
+      234.5,
+      428.3,
+      258.5
+     ],
+     "label": "תאריך לידה"
+    },
+    {
+     "name": "en_1_birth_date",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      166.7,
+      234.5,
+      293.5,
+      258.5
+     ],
+     "label": "Date of birth"
+    }
+   ]
+  },
+  "gender": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:gender",
+   "labels": {
+    "he": "מין",
+    "en": "Sex"
+   },
+   "when": null,
+   "key": "gender",
+   "targets": [
+    {
+     "name": "he_1_gender",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      166.7,
+      234.5,
+      293.5,
+      258.5
+     ],
+     "label": "מין"
+    },
+    {
+     "name": "en_1_gender",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      301.5,
+      234.5,
+      428.3,
+      258.5
+     ],
+     "label": "Sex"
+    }
+   ]
+  },
+  "marital_status": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:marital",
+   "labels": {
+    "he": "מצב משפחתי",
+    "en": "Marital status"
+   },
+   "when": null,
+   "key": "marital_status",
+   "targets": [
+    {
+     "name": "he_1_marital_status",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      234.5,
+      158.7,
+      258.5
+     ],
+     "label": "מצב משפחתי"
+    },
+    {
+     "name": "en_1_marital_status",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      436.3,
+      234.5,
+      563.0,
+      258.5
+     ],
+     "label": "Marital status"
+    }
+   ]
+  },
+  "birth_place": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "עיר ומדינת לידה",
+    "en": "City and country of birth"
+   },
+   "when": null,
+   "key": "birth_place",
+   "targets": [
+    {
+     "name": "he_1_birth_place",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      276.5,
+      563.0,
+      300.5
+     ],
+     "label": "עיר ומדינת לידה"
+    },
+    {
+     "name": "en_1_birth_place",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      276.5,
+      203.7,
+      300.5
+     ],
+     "label": "City and country of birth"
+    }
+   ]
+  },
+  "citizenships": {
+   "source": "client",
+   "phase": "submit",
+   "format": "countries",
+   "labels": {
+    "he": "אזרחויות",
+    "en": "Citizenships"
+   },
+   "when": null,
+   "key": "citizenships",
+   "targets": [
+    {
+     "name": "he_1_citizenships",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      276.5,
+      383.3,
+      300.5
+     ],
+     "label": "אזרחויות"
+    },
+    {
+     "name": "en_1_citizenships",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      276.5,
+      383.3,
+      300.5
+     ],
+     "label": "Citizenships"
+    }
+   ]
+  },
+  "occupation": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "עיסוק",
+    "en": "Occupation"
+   },
+   "when": null,
+   "key": "occupation",
+   "targets": [
+    {
+     "name": "he_1_occupation",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      276.5,
+      203.7,
+      300.5
+     ],
+     "label": "עיסוק"
+    },
+    {
+     "name": "en_1_occupation",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      276.5,
+      563.0,
+      300.5
+     ],
+     "label": "Occupation"
+    }
+   ]
+  },
+  "email": {
+   "source": "client",
+   "phase": "submit",
+   "format": "email",
+   "labels": {
+    "he": "דוא״ל",
+    "en": "Email"
+   },
+   "when": null,
+   "key": "email",
+   "targets": [
+    {
+     "name": "he_1_email",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      214.3,
+      318.5,
+      563.0,
+      342.5
+     ],
+     "label": "דוא״ל"
+    },
+    {
+     "name": "en_1_email",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      318.5,
+      380.7,
+      342.5
+     ],
+     "label": "Email"
+    }
+   ]
+  },
+  "mobile": {
+   "source": "client",
+   "phase": "submit",
+   "format": "phone",
+   "labels": {
+    "he": "נייד וקידומת מדינה",
+    "en": "Mobile with country code"
+   },
+   "when": null,
+   "key": "mobile",
+   "targets": [
+    {
+     "name": "he_1_mobile",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      318.5,
+      206.3,
+      342.5
+     ],
+     "label": "נייד וקידומת מדינה"
+    },
+    {
+     "name": "en_1_mobile",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      388.7,
+      318.5,
+      563.0,
+      342.5
+     ],
+     "label": "Mobile with country code"
+    }
+   ]
+  },
+  "street": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "רחוב ומספר בית",
+    "en": "Street and number"
+   },
+   "when": null,
+   "key": "street",
+   "targets": [
+    {
+     "name": "he_1_street",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      309.5,
+      360.5,
+      563.0,
+      384.5
+     ],
+     "label": "רחוב ומספר בית"
+    },
+    {
+     "name": "en_1_street",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      360.5,
+      285.5,
+      384.5
+     ],
+     "label": "Street and number"
+    }
+   ]
+  },
+  "entrance": {
+   "source": "client",
+   "phase": "never",
+   "format": "text",
+   "labels": {
+    "he": "כניסה",
+    "en": "Entrance"
+   },
+   "when": null,
+   "key": "entrance",
+   "targets": [
+    {
+     "name": "he_1_entrance",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      217.0,
+      360.5,
+      301.5,
+      384.5
+     ],
+     "label": "כניסה"
+    },
+    {
+     "name": "en_1_entrance",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      293.5,
+      360.5,
+      378.0,
+      384.5
+     ],
+     "label": "Entrance"
+    }
+   ]
+  },
+  "floor": {
+   "source": "client",
+   "phase": "never",
+   "format": "text",
+   "labels": {
+    "he": "קומה",
+    "en": "Floor"
+   },
+   "when": null,
+   "key": "floor",
+   "targets": [
+    {
+     "name": "he_1_floor",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      124.5,
+      360.5,
+      209.0,
+      384.5
+     ],
+     "label": "קומה"
+    },
+    {
+     "name": "en_1_floor",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      386.0,
+      360.5,
+      470.5,
+      384.5
+     ],
+     "label": "Floor"
+    }
+   ]
+  },
+  "flat": {
+   "source": "client",
+   "phase": "never",
+   "format": "text",
+   "labels": {
+    "he": "דירה",
+    "en": "Unit"
+   },
+   "when": null,
+   "key": "flat",
+   "targets": [
+    {
+     "name": "he_1_flat",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      360.5,
+      116.5,
+      384.5
+     ],
+     "label": "דירה"
+    },
+    {
+     "name": "en_1_flat",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      478.5,
+      360.5,
+      563.0,
+      384.5
+     ],
+     "label": "Unit"
+    }
+   ]
+  },
+  "city": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "עיר",
+    "en": "City"
+   },
+   "when": null,
+   "key": "city",
+   "targets": [
+    {
+     "name": "he_1_city",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      402.4,
+      563.0,
+      426.4
+     ],
+     "label": "עיר"
+    },
+    {
+     "name": "en_1_city",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      402.4,
+      203.7,
+      426.4
+     ],
+     "label": "City"
+    }
+   ]
+  },
+  "postal_code": {
+   "source": "client",
+   "phase": "never",
+   "format": "digits_text",
+   "labels": {
+    "he": "מיקוד",
+    "en": "Postal code"
+   },
+   "when": null,
+   "key": "postal_code",
+   "targets": [
+    {
+     "name": "he_1_postal_code",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      402.4,
+      383.3,
+      426.4
+     ],
+     "label": "מיקוד"
+    },
+    {
+     "name": "en_1_postal_code",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      402.4,
+      383.3,
+      426.4
+     ],
+     "label": "Postal code"
+    }
+   ]
+  },
+  "country": {
+   "source": "client",
+   "phase": "submit",
+   "format": "country",
+   "labels": {
+    "he": "מדינת מגורים",
+    "en": "Country of residence"
+   },
+   "when": null,
+   "key": "country",
+   "targets": [
+    {
+     "name": "he_1_country",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      402.4,
+      203.7,
+      426.4
+     ],
+     "label": "מדינת מגורים"
+    },
+    {
+     "name": "en_1_country",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      402.4,
+      563.0,
+      426.4
+     ],
+     "label": "Country of residence"
+    }
+   ]
+  },
+  "passport_first": {
+   "source": "client",
+   "phase": "submit",
+   "format": "latin_upper",
+   "labels": {
+    "he": "שמות פרטיים (דרכון)",
+    "en": "Given names"
+   },
+   "when": null,
+   "key": "passport_first",
+   "targets": [
+    {
+     "name": "he_1_passport_first",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      478.4,
+      563.0,
+      502.4
+     ],
+     "label": "שמות פרטיים (דרכון)"
+    },
+    {
+     "name": "en_1_passport_first",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      478.4,
+      203.7,
+      502.4
+     ],
+     "label": "Given names"
+    }
+   ]
+  },
+  "passport_last": {
+   "source": "client",
+   "phase": "submit",
+   "format": "latin_upper",
+   "labels": {
+    "he": "שם משפחה (דרכון)",
+    "en": "Surname"
+   },
+   "when": null,
+   "key": "passport_last",
+   "targets": [
+    {
+     "name": "he_1_passport_last",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      478.4,
+      383.3,
+      502.4
+     ],
+     "label": "שם משפחה (דרכון)"
+    },
+    {
+     "name": "en_1_passport_last",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      478.4,
+      383.3,
+      502.4
+     ],
+     "label": "Surname"
+    }
+   ]
+  },
+  "passport_number": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "מספר דרכון",
+    "en": "Passport number"
+   },
+   "when": null,
+   "key": "passport_number",
+   "targets": [
+    {
+     "name": "he_1_passport_number",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      478.4,
+      203.7,
+      502.4
+     ],
+     "label": "מספר דרכון"
+    },
+    {
+     "name": "en_1_passport_number",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      478.4,
+      563.0,
+      502.4
+     ],
+     "label": "Passport number"
+    }
+   ]
+  },
+  "passport_country": {
+   "source": "client",
+   "phase": "submit",
+   "format": "country",
+   "labels": {
+    "he": "מדינה מנפיקה",
+    "en": "Issuing country"
+   },
+   "when": null,
+   "key": "passport_country",
+   "targets": [
+    {
+     "name": "he_1_passport_country",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      520.4,
+      563.0,
+      544.4
+     ],
+     "label": "מדינה מנפיקה"
+    },
+    {
+     "name": "en_1_passport_country",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      520.4,
+      203.7,
+      544.4
+     ],
+     "label": "Issuing country"
+    }
+   ]
+  },
+  "passport_issue": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תאריך הנפקה",
+    "en": "Issue date"
+   },
+   "when": null,
+   "key": "passport_issue",
+   "targets": [
+    {
+     "name": "he_1_passport_issue",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      520.4,
+      383.3,
+      544.4
+     ],
+     "label": "תאריך הנפקה"
+    },
+    {
+     "name": "en_1_passport_issue",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      211.7,
+      520.4,
+      383.3,
+      544.4
+     ],
+     "label": "Issue date"
+    }
+   ]
+  },
+  "passport_expiry": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תוקף עד",
+    "en": "Expiry date"
+   },
+   "when": null,
+   "key": "passport_expiry",
+   "targets": [
+    {
+     "name": "he_1_passport_expiry",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      520.4,
+      203.7,
+      544.4
+     ],
+     "label": "תוקף עד"
+    },
+    {
+     "name": "en_1_passport_expiry",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      391.3,
+      520.4,
+      563.0,
+      544.4
+     ],
+     "label": "Expiry date"
+    }
+   ]
+  },
+  "amount": {
+   "source": "client",
+   "phase": "submit",
+   "format": "eur",
+   "labels": {
+    "he": "סכום כולל באירו (€)",
+    "en": "Total amount in EUR (€)"
+   },
+   "when": null,
+   "key": "amount",
+   "targets": [
+    {
+     "name": "he_1_amount",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      388.7,
+      596.4,
+      563.0,
+      620.4
+     ],
+     "label": "סכום כולל באירו (€)"
+    },
+    {
+     "name": "en_1_amount",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      596.4,
+      206.3,
+      620.4
+     ],
+     "label": "Total amount in EUR (€)"
+    }
+   ]
+  },
+  "account_holder": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "שם בעל החשבון",
+    "en": "Account holder"
+   },
+   "when": null,
+   "key": "account_holder",
+   "targets": [
+    {
+     "name": "he_1_account_holder",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      596.4,
+      380.7,
+      620.4
+     ],
+     "label": "שם בעל החשבון"
+    },
+    {
+     "name": "en_1_account_holder",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      214.3,
+      596.4,
+      563.0,
+      620.4
+     ],
+     "label": "Account holder"
+    }
+   ]
+  },
+  "bank_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "שם הבנק",
+    "en": "Bank name"
+   },
+   "when": null,
+   "key": "bank_name",
+   "targets": [
+    {
+     "name": "he_1_bank_name",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      360.2,
+      638.4,
+      563.0,
+      662.4
+     ],
+     "label": "שם הבנק"
+    },
+    {
+     "name": "en_1_bank_name",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      638.4,
+      234.8,
+      662.4
+     ],
+     "label": "Bank name"
+    }
+   ]
+  },
+  "bank_country": {
+   "source": "client",
+   "phase": "submit",
+   "format": "country",
+   "labels": {
+    "he": "מדינה",
+    "en": "Country"
+   },
+   "when": null,
+   "key": "bank_country",
+   "targets": [
+    {
+     "name": "he_1_bank_country",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      250.8,
+      638.4,
+      352.2,
+      662.4
+     ],
+     "label": "מדינה"
+    },
+    {
+     "name": "en_1_bank_country",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      242.8,
+      638.4,
+      344.2,
+      662.4
+     ],
+     "label": "Country"
+    }
+   ]
+  },
+  "bank_code": {
+   "source": "client",
+   "phase": "never",
+   "format": "digits_text",
+   "labels": {
+    "he": "קוד בנק",
+    "en": "Bank code"
+   },
+   "when": null,
+   "key": "bank_code",
+   "targets": [
+    {
+     "name": "he_1_bank_code",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      141.4,
+      638.4,
+      242.8,
+      662.4
+     ],
+     "label": "קוד בנק"
+    },
+    {
+     "name": "en_1_bank_code",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      352.2,
+      638.4,
+      453.6,
+      662.4
+     ],
+     "label": "Bank code"
+    }
+   ]
+  },
+  "branch": {
+   "source": "client",
+   "phase": "never",
+   "format": "digits_text",
+   "labels": {
+    "he": "סניף",
+    "en": "Branch"
+   },
+   "when": null,
+   "key": "branch",
+   "targets": [
+    {
+     "name": "he_1_branch",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      638.4,
+      133.4,
+      662.4
+     ],
+     "label": "סניף"
+    },
+    {
+     "name": "en_1_branch",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      461.6,
+      638.4,
+      563.0,
+      662.4
+     ],
+     "label": "Branch"
+    }
+   ]
+  },
+  "account_number": {
+   "source": "client",
+   "phase": "never",
+   "format": "digits_text",
+   "labels": {
+    "he": "מספר חשבון",
+    "en": "Account number"
+   },
+   "when": null,
+   "key": "account_number",
+   "targets": [
+    {
+     "name": "he_1_account_number",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      434.3,
+      680.4,
+      563.0,
+      704.4
+     ],
+     "label": "מספר חשבון"
+    },
+    {
+     "name": "en_1_account_number",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      680.4,
+      160.7,
+      704.4
+     ],
+     "label": "Account number"
+    }
+   ]
+  },
+  "iban": {
+   "source": "client",
+   "phase": "never",
+   "format": "iban",
+   "labels": {
+    "he": "IBAN",
+    "en": "IBAN"
+   },
+   "when": null,
+   "key": "iban",
+   "targets": [
+    {
+     "name": "he_1_iban",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      168.7,
+      680.4,
+      426.3,
+      704.4
+     ],
+     "label": "IBAN"
+    },
+    {
+     "name": "en_1_iban",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      168.7,
+      680.4,
+      426.3,
+      704.4
+     ],
+     "label": "IBAN"
+    }
+   ]
+  },
+  "bic": {
+   "source": "client",
+   "phase": "never",
+   "format": "bic",
+   "labels": {
+    "he": "SWIFT / BIC",
+    "en": "SWIFT / BIC"
+   },
+   "when": null,
+   "key": "bic",
+   "targets": [
+    {
+     "name": "he_1_bic",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      680.4,
+      160.7,
+      704.4
+     ],
+     "label": "SWIFT / BIC"
+    },
+    {
+     "name": "en_1_bic",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      434.3,
+      680.4,
+      563.0,
+      704.4
+     ],
+     "label": "SWIFT / BIC"
+    }
+   ]
+  },
+  "fixed_rate": {
+   "source": "admin",
+   "phase": "issue",
+   "format": "percent",
+   "labels": {
+    "he": "ריבית שנתית קבועה (%)",
+    "en": "Fixed annual rate (%)"
+   },
+   "when": {
+    "field": "track",
+    "in": [
+     "A",
+     "B",
+     "C"
+    ]
+   },
+   "key": "fixed_rate",
+   "targets": [
+    {
+     "name": "he_2_fixed_rate",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      391.3,
+      196.5,
+      563.0,
+      220.5
+     ],
+     "label": "ריבית שנתית קבועה (%)"
+    },
+    {
+     "name": "en_2_fixed_rate",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      196.5,
+      203.7,
+      220.5
+     ],
+     "label": "Fixed annual rate (%)"
+    }
+   ]
+  },
+  "months": {
+   "source": "admin",
+   "phase": "issue",
+   "format": "int",
+   "labels": {
+    "he": "תקופת ההשקעה בחודשים",
+    "en": "Term in months"
+   },
+   "when": {
+    "field": "track",
+    "in": [
+     "A",
+     "B",
+     "C"
+    ]
+   },
+   "key": "months",
+   "targets": [
+    {
+     "name": "he_2_months",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      211.7,
+      196.5,
+      383.3,
+      220.5
+     ],
+     "label": "תקופת ההשקעה בחודשים"
+    },
+    {
+     "name": "en_2_months",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      211.7,
+      196.5,
+      383.3,
+      220.5
+     ],
+     "label": "Term in months"
+    }
+   ]
+  },
+  "fee_pct": {
+   "source": "admin",
+   "phase": "issue",
+   "format": "percent",
+   "labels": {
+    "he": "דמי ניהול מהריבית ברוטו (%)",
+    "en": "Fee on gross interest (%)"
+   },
+   "when": {
+    "field": "track",
+    "in": [
+     "A",
+     "B",
+     "C"
+    ]
+   },
+   "key": "fee_pct",
+   "targets": [
+    {
+     "name": "he_2_fee_pct",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      196.5,
+      203.7,
+      220.5
+     ],
+     "label": "דמי ניהול מהריבית ברוטו (%)"
+    },
+    {
+     "name": "en_2_fee_pct",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      391.3,
+      196.5,
+      563.0,
+      220.5
+     ],
+     "label": "Fee on gross interest (%)"
+    }
+   ]
+  },
+  "track": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:track",
+   "labels": {
+    "he": "מסלול נבחר",
+    "en": "Selected track"
+   },
+   "when": null,
+   "key": "track",
+   "targets": [
+    {
+     "name": "he_2_track",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      256.5,
+      563.0,
+      280.5
+     ],
+     "label": "מסלול נבחר"
+    },
+    {
+     "name": "en_2_track",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      256.5,
+      563.0,
+      280.5
+     ],
+     "label": "Selected track"
+    }
+   ]
+  },
+  "option_until": {
+   "source": "admin",
+   "phase": "issue",
+   "format": "date",
+   "labels": {
+    "he": "מועד אחרון למימוש",
+    "en": "Exercise deadline"
+   },
+   "when": {
+    "field": "track",
+    "in": [
+     "C"
+    ]
+   },
+   "key": "option_until",
+   "targets": [
+    {
+     "name": "he_2_option_until",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      318.2,
+      621.2,
+      548.3,
+      641.2
+     ],
+     "label": "מועד אחרון למימוש"
+    },
+    {
+     "name": "en_2_option_until",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      46.7,
+      605.3,
+      276.8,
+      625.3
+     ],
+     "label": "Exercise deadline"
+    }
+   ]
+  },
+  "property_id": {
+   "source": "admin",
+   "phase": "issue",
+   "format": "text",
+   "labels": {
+    "he": "מזהה נכס",
+    "en": "Property ID"
+   },
+   "when": {
+    "field": "track",
+    "in": [
+     "D"
+    ]
+   },
+   "key": "property_id",
+   "targets": [
+    {
+     "name": "he_2_property_id",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      165.7,
+      589.3,
+      276.8,
+      609.3
+     ],
+     "label": "מזהה נכס"
+    },
+    {
+     "name": "en_2_property_id",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      318.2,
+      605.3,
+      429.3,
+      625.3
+     ],
+     "label": "Property ID"
+    }
+   ]
+  },
+  "purchase_price": {
+   "source": "admin",
+   "phase": "issue",
+   "format": "eur",
+   "labels": {
+    "he": "מחיר הרכישה באירו",
+    "en": "Purchase price (€)"
+   },
+   "when": {
+    "field": "track",
+    "in": [
+     "D"
+    ]
+   },
+   "key": "purchase_price",
+   "targets": [
+    {
+     "name": "he_2_purchase_price",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      46.7,
+      589.3,
+      157.7,
+      609.3
+     ],
+     "label": "מחיר הרכישה באירו"
+    },
+    {
+     "name": "en_2_purchase_price",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      437.3,
+      605.3,
+      548.3,
+      625.3
+     ],
+     "label": "Purchase price (€)"
+    }
+   ]
+  },
+  "seller": {
+   "source": "admin",
+   "phase": "issue",
+   "format": "text",
+   "labels": {
+    "he": "שם המוכר המשפטי",
+    "en": "Seller's legal name"
+   },
+   "when": {
+    "field": "track",
+    "in": [
+     "D"
+    ]
+   },
+   "key": "seller",
+   "targets": [
+    {
+     "name": "he_2_seller",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      46.7,
+      627.3,
+      276.8,
+      647.3
+     ],
+     "label": "שם המוכר המשפטי"
+    },
+    {
+     "name": "en_2_seller",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      318.2,
+      643.2,
+      548.3,
+      663.2
+     ],
+     "label": "Seller's legal name"
+    }
+   ]
+  },
+  "us_citizen": {
+   "source": "client",
+   "phase": "submit",
+   "format": "yesno",
+   "labels": {
+    "he": "אזרחות ארה״ב?",
+    "en": "US citizen?"
+   },
+   "when": null,
+   "key": "us_citizen",
+   "targets": [
+    {
+     "name": "he_3_us_citizen",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      391.3,
+      157.5,
+      563.0,
+      183.5
+     ],
+     "label": "אזרחות ארה״ב?"
+    },
+    {
+     "name": "en_3_us_citizen",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      157.5,
+      203.7,
+      183.5
+     ],
+     "label": "US citizen?"
+    }
+   ]
+  },
+  "us_tax": {
+   "source": "client",
+   "phase": "submit",
+   "format": "yesno",
+   "labels": {
+    "he": "תושבות מס בארה״ב?",
+    "en": "US tax resident?"
+   },
+   "when": null,
+   "key": "us_tax",
+   "targets": [
+    {
+     "name": "he_3_us_tax",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      211.7,
+      157.5,
+      383.3,
+      183.5
+     ],
+     "label": "תושבות מס בארה״ב?"
+    },
+    {
+     "name": "en_3_us_tax",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      211.7,
+      157.5,
+      383.3,
+      183.5
+     ],
+     "label": "US tax resident?"
+    }
+   ]
+  },
+  "green_card": {
+   "source": "client",
+   "phase": "submit",
+   "format": "yesno",
+   "labels": {
+    "he": "גרין קארד?",
+    "en": "Green card?"
+   },
+   "when": null,
+   "key": "green_card",
+   "targets": [
+    {
+     "name": "he_3_green_card",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      157.5,
+      203.7,
+      183.5
+     ],
+     "label": "גרין קארד?"
+    },
+    {
+     "name": "en_3_green_card",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      391.3,
+      157.5,
+      563.0,
+      183.5
+     ],
+     "label": "Green card?"
+    }
+   ]
+  },
+  "us_person": {
+   "source": "client",
+   "phase": "submit",
+   "format": "yesno",
+   "labels": {
+    "he": "אדם אמריקאי לצורכי מס?",
+    "en": "US person for tax purposes?"
+   },
+   "when": null,
+   "key": "us_person",
+   "targets": [
+    {
+     "name": "he_3_us_person",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      201.5,
+      563.0,
+      227.5
+     ],
+     "label": "אדם אמריקאי לצורכי מס?"
+    },
+    {
+     "name": "en_3_us_person",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      201.5,
+      563.0,
+      227.5
+     ],
+     "label": "US person for tax purposes?"
+    }
+   ]
+  },
+  "tax_1_country": {
+   "source": "client",
+   "phase": "submit",
+   "format": "country",
+   "labels": {
+    "he": "מדינת מס 1",
+    "en": "Jurisdiction 1"
+   },
+   "when": null,
+   "key": "tax_1_country",
+   "targets": [
+    {
+     "name": "he_3_tax_1_country",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      434.3,
+      298.6,
+      563.0,
+      324.6
+     ],
+     "label": "מדינת מס 1"
+    },
+    {
+     "name": "en_3_tax_1_country",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      298.6,
+      160.7,
+      324.6
+     ],
+     "label": "Jurisdiction 1"
+    }
+   ]
+  },
+  "tax_1_tin": {
+   "source": "client",
+   "phase": "never",
+   "format": "text",
+   "labels": {
+    "he": "מספר מס (TIN)",
+    "en": "Tax ID (TIN)"
+   },
+   "when": null,
+   "key": "tax_1_tin",
+   "targets": [
+    {
+     "name": "he_3_tax_1_tin",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      297.5,
+      298.6,
+      426.3,
+      324.6
+     ],
+     "label": "מספר מס (TIN)"
+    },
+    {
+     "name": "en_3_tax_1_tin",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      168.7,
+      298.6,
+      297.5,
+      324.6
+     ],
+     "label": "Tax ID (TIN)"
+    }
+   ]
+  },
+  "tax_1_reason": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "הסבר להיעדר מספר",
+    "en": "Reason TIN unavailable"
+   },
+   "when": {
+    "field": "tax_1_tin",
+    "empty": true,
+    "and_present": "tax_1_country"
+   },
+   "key": "tax_1_reason",
+   "targets": [
+    {
+     "name": "he_3_tax_1_reason",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      298.6,
+      289.5,
+      324.6
+     ],
+     "label": "הסבר להיעדר מספר"
+    },
+    {
+     "name": "en_3_tax_1_reason",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      305.5,
+      298.6,
+      563.0,
+      324.6
+     ],
+     "label": "Reason TIN unavailable"
+    }
+   ]
+  },
+  "tax_2_country": {
+   "source": "client",
+   "phase": "never",
+   "format": "country",
+   "labels": {
+    "he": "מדינת מס 2",
+    "en": "Jurisdiction 2"
+   },
+   "when": {
+    "field": "tax_2_country",
+    "present": true
+   },
+   "key": "tax_2_country",
+   "targets": [
+    {
+     "name": "he_3_tax_2_country",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      434.3,
+      342.6,
+      563.0,
+      368.5
+     ],
+     "label": "מדינת מס 2"
+    },
+    {
+     "name": "en_3_tax_2_country",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      342.6,
+      160.7,
+      368.5
+     ],
+     "label": "Jurisdiction 2"
+    }
+   ]
+  },
+  "tax_2_tin": {
+   "source": "client",
+   "phase": "never",
+   "format": "text",
+   "labels": {
+    "he": "מספר מס (TIN)",
+    "en": "Tax ID (TIN)"
+   },
+   "when": {
+    "field": "tax_2_country",
+    "present": true
+   },
+   "key": "tax_2_tin",
+   "targets": [
+    {
+     "name": "he_3_tax_2_tin",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      297.5,
+      342.6,
+      426.3,
+      368.5
+     ],
+     "label": "מספר מס (TIN)"
+    },
+    {
+     "name": "en_3_tax_2_tin",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      168.7,
+      342.6,
+      297.5,
+      368.5
+     ],
+     "label": "Tax ID (TIN)"
+    }
+   ]
+  },
+  "tax_2_reason": {
+   "source": "client",
+   "phase": "never",
+   "format": "text",
+   "labels": {
+    "he": "הסבר להיעדר מספר",
+    "en": "Reason TIN unavailable"
+   },
+   "when": {
+    "field": "tax_2_tin",
+    "empty": true,
+    "and_present": "tax_2_country"
+   },
+   "key": "tax_2_reason",
+   "targets": [
+    {
+     "name": "he_3_tax_2_reason",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      342.6,
+      289.5,
+      368.5
+     ],
+     "label": "הסבר להיעדר מספר"
+    },
+    {
+     "name": "en_3_tax_2_reason",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      305.5,
+      342.6,
+      563.0,
+      368.5
+     ],
+     "label": "Reason TIN unavailable"
+    }
+   ]
+  },
+  "wealth": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:wealth",
+   "labels": {
+    "he": "מקור ההון",
+    "en": "Source of wealth"
+   },
+   "when": null,
+   "key": "wealth",
+   "targets": [
+    {
+     "name": "he_3_wealth",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      391.3,
+      428.5,
+      563.0,
+      454.5
+     ],
+     "label": "מקור ההון"
+    },
+    {
+     "name": "en_3_wealth",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      428.5,
+      203.7,
+      454.5
+     ],
+     "label": "Source of wealth"
+    }
+   ]
+  },
+  "purpose": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:purpose",
+   "labels": {
+    "he": "מטרת ההשקעה",
+    "en": "Investment purpose"
+   },
+   "when": null,
+   "key": "purpose",
+   "targets": [
+    {
+     "name": "he_3_purpose",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      211.7,
+      428.5,
+      383.3,
+      454.5
+     ],
+     "label": "מטרת ההשקעה"
+    },
+    {
+     "name": "en_3_purpose",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      211.7,
+      428.5,
+      383.3,
+      454.5
+     ],
+     "label": "Investment purpose"
+    }
+   ]
+  },
+  "transfer_source": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:transfer_source",
+   "labels": {
+    "he": "מקור ההעברה",
+    "en": "Transfer source"
+   },
+   "when": null,
+   "key": "transfer_source",
+   "targets": [
+    {
+     "name": "he_3_transfer_source",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      428.5,
+      203.7,
+      454.5
+     ],
+     "label": "מקור ההעברה"
+    },
+    {
+     "name": "en_3_transfer_source",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      391.3,
+      428.5,
+      563.0,
+      454.5
+     ],
+     "label": "Transfer source"
+    }
+   ]
+  },
+  "pep": {
+   "source": "client",
+   "phase": "submit",
+   "format": "yesno",
+   "labels": {
+    "he": "איש ציבור בכיר, קרוב או מקורב?",
+    "en": "Politically exposed person?"
+   },
+   "when": null,
+   "key": "pep",
+   "targets": [
+    {
+     "name": "he_3_pep",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      301.5,
+      472.5,
+      563.0,
+      498.5
+     ],
+     "label": "איש ציבור בכיר, קרוב או מקורב?"
+    },
+    {
+     "name": "en_3_pep",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      472.5,
+      293.5,
+      498.5
+     ],
+     "label": "Politically exposed person?"
+    }
+   ]
+  },
+  "pep_details": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "תפקיד וזיקה",
+    "en": "Role and relationship"
+   },
+   "when": {
+    "field": "pep",
+    "in": [
+     "yes"
+    ]
+   },
+   "key": "pep_details",
+   "targets": [
+    {
+     "name": "he_3_pep_details",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      472.5,
+      293.5,
+      498.5
+     ],
+     "label": "תפקיד וזיקה"
+    },
+    {
+     "name": "en_3_pep_details",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      301.5,
+      472.5,
+      563.0,
+      498.5
+     ],
+     "label": "Role and relationship"
+    }
+   ]
+  },
+  "nominate": {
+   "source": "client",
+   "phase": "submit",
+   "format": "yesno",
+   "labels": {
+    "he": "האם למנות מוטבים?",
+    "en": "Nominate beneficiaries?"
+   },
+   "when": null,
+   "key": "nominate",
+   "targets": [
+    {
+     "name": "he_4_nominate",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      301.5,
+      163.5,
+      563.0,
+      192.5
+     ],
+     "label": "האם למנות מוטבים?"
+    },
+    {
+     "name": "en_4_nominate",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      163.5,
+      293.5,
+      192.5
+     ],
+     "label": "Nominate beneficiaries?"
+    }
+   ]
+  },
+  "total_share": {
+   "source": "process",
+   "phase": "submit",
+   "format": "percent",
+   "labels": {
+    "he": "סך חלקי המוטבים (%)",
+    "en": "Total allocated (%)"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ]
+   },
+   "note": "Computed on the server from the shares; must equal 100.",
+   "key": "total_share",
+   "targets": [
+    {
+     "name": "he_4_total_share",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      163.5,
+      293.5,
+      192.5
+     ],
+     "label": "סך חלקי המוטבים (%)"
+    },
+    {
+     "name": "en_4_total_share",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      301.5,
+      163.5,
+      563.0,
+      192.5
+     ],
+     "label": "Total allocated (%)"
+    }
+   ]
+  },
+  "beneficiary_1_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "מוטב 1 · שם מלא",
+    "en": "Beneficiary 1 · Full name"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 1
+   },
+   "key": "beneficiary_1_name",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_1_name",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      429.1,
+      263.6,
+      563.0,
+      292.6
+     ],
+     "label": "מוטב 1 · שם מלא"
+    },
+    {
+     "name": "en_4_beneficiary_1_name",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      263.6,
+      165.9,
+      292.6
+     ],
+     "label": "Beneficiary 1 · Full name"
+    }
+   ]
+  },
+  "beneficiary_1_id": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "זהות / דרכון",
+    "en": "ID / Passport"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 1
+   },
+   "key": "beneficiary_1_id",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_1_id",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      331.8,
+      263.6,
+      421.1,
+      292.6
+     ],
+     "label": "זהות / דרכון"
+    },
+    {
+     "name": "en_4_beneficiary_1_id",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      173.9,
+      263.6,
+      263.2,
+      292.6
+     ],
+     "label": "ID / Passport"
+    }
+   ]
+  },
+  "beneficiary_1_dob": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תאריך לידה",
+    "en": "Birth date"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 1
+   },
+   "key": "beneficiary_1_dob",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_1_dob",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      234.5,
+      263.6,
+      323.8,
+      292.6
+     ],
+     "label": "תאריך לידה"
+    },
+    {
+     "name": "en_4_beneficiary_1_dob",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      271.2,
+      263.6,
+      360.5,
+      292.6
+     ],
+     "label": "Birth date"
+    }
+   ]
+  },
+  "beneficiary_1_relation": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:relation",
+   "labels": {
+    "he": "קרבה",
+    "en": "Relationship"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 1
+   },
+   "key": "beneficiary_1_relation",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_1_relation",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      137.3,
+      263.6,
+      226.5,
+      292.6
+     ],
+     "label": "קרבה"
+    },
+    {
+     "name": "en_4_beneficiary_1_relation",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      368.5,
+      263.6,
+      457.7,
+      292.6
+     ],
+     "label": "Relationship"
+    }
+   ]
+  },
+  "beneficiary_1_sex": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:gender_short",
+   "labels": {
+    "he": "מין",
+    "en": "Sex"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 1
+   },
+   "key": "beneficiary_1_sex",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_1_sex",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      84.6,
+      263.6,
+      129.3,
+      292.6
+     ],
+     "label": "מין"
+    },
+    {
+     "name": "en_4_beneficiary_1_sex",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      465.7,
+      263.6,
+      510.4,
+      292.6
+     ],
+     "label": "Sex"
+    }
+   ]
+  },
+  "beneficiary_1_share": {
+   "source": "client",
+   "phase": "submit",
+   "format": "percent",
+   "labels": {
+    "he": "חלק (%)",
+    "en": "Share (%)"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 1
+   },
+   "key": "beneficiary_1_share",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_1_share",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      263.6,
+      76.6,
+      292.6
+     ],
+     "label": "חלק (%)"
+    },
+    {
+     "name": "en_4_beneficiary_1_share",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      518.4,
+      263.6,
+      563.0,
+      292.6
+     ],
+     "label": "Share (%)"
+    }
+   ]
+  },
+  "beneficiary_2_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "מוטב 2 · שם מלא",
+    "en": "Beneficiary 2 · Full name"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 2
+   },
+   "key": "beneficiary_2_name",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_2_name",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      429.1,
+      316.6,
+      563.0,
+      345.6
+     ],
+     "label": "מוטב 2 · שם מלא"
+    },
+    {
+     "name": "en_4_beneficiary_2_name",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      316.6,
+      165.9,
+      345.6
+     ],
+     "label": "Beneficiary 2 · Full name"
+    }
+   ]
+  },
+  "beneficiary_2_id": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "זהות / דרכון",
+    "en": "ID / Passport"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 2
+   },
+   "key": "beneficiary_2_id",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_2_id",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      331.8,
+      316.6,
+      421.1,
+      345.6
+     ],
+     "label": "זהות / דרכון"
+    },
+    {
+     "name": "en_4_beneficiary_2_id",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      173.9,
+      316.6,
+      263.2,
+      345.6
+     ],
+     "label": "ID / Passport"
+    }
+   ]
+  },
+  "beneficiary_2_dob": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תאריך לידה",
+    "en": "Birth date"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 2
+   },
+   "key": "beneficiary_2_dob",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_2_dob",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      234.5,
+      316.6,
+      323.8,
+      345.6
+     ],
+     "label": "תאריך לידה"
+    },
+    {
+     "name": "en_4_beneficiary_2_dob",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      271.2,
+      316.6,
+      360.5,
+      345.6
+     ],
+     "label": "Birth date"
+    }
+   ]
+  },
+  "beneficiary_2_relation": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:relation",
+   "labels": {
+    "he": "קרבה",
+    "en": "Relationship"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 2
+   },
+   "key": "beneficiary_2_relation",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_2_relation",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      137.3,
+      316.6,
+      226.5,
+      345.6
+     ],
+     "label": "קרבה"
+    },
+    {
+     "name": "en_4_beneficiary_2_relation",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      368.5,
+      316.6,
+      457.7,
+      345.6
+     ],
+     "label": "Relationship"
+    }
+   ]
+  },
+  "beneficiary_2_sex": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:gender_short",
+   "labels": {
+    "he": "מין",
+    "en": "Sex"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 2
+   },
+   "key": "beneficiary_2_sex",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_2_sex",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      84.6,
+      316.6,
+      129.3,
+      345.6
+     ],
+     "label": "מין"
+    },
+    {
+     "name": "en_4_beneficiary_2_sex",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      465.7,
+      316.6,
+      510.4,
+      345.6
+     ],
+     "label": "Sex"
+    }
+   ]
+  },
+  "beneficiary_2_share": {
+   "source": "client",
+   "phase": "submit",
+   "format": "percent",
+   "labels": {
+    "he": "חלק (%)",
+    "en": "Share (%)"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 2
+   },
+   "key": "beneficiary_2_share",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_2_share",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      316.6,
+      76.6,
+      345.6
+     ],
+     "label": "חלק (%)"
+    },
+    {
+     "name": "en_4_beneficiary_2_share",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      518.4,
+      316.6,
+      563.0,
+      345.6
+     ],
+     "label": "Share (%)"
+    }
+   ]
+  },
+  "beneficiary_3_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "מוטב 3 · שם מלא",
+    "en": "Beneficiary 3 · Full name"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 3
+   },
+   "key": "beneficiary_3_name",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_3_name",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      429.1,
+      369.6,
+      563.0,
+      398.5
+     ],
+     "label": "מוטב 3 · שם מלא"
+    },
+    {
+     "name": "en_4_beneficiary_3_name",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      369.6,
+      165.9,
+      398.5
+     ],
+     "label": "Beneficiary 3 · Full name"
+    }
+   ]
+  },
+  "beneficiary_3_id": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "זהות / דרכון",
+    "en": "ID / Passport"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 3
+   },
+   "key": "beneficiary_3_id",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_3_id",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      331.8,
+      369.6,
+      421.1,
+      398.5
+     ],
+     "label": "זהות / דרכון"
+    },
+    {
+     "name": "en_4_beneficiary_3_id",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      173.9,
+      369.6,
+      263.2,
+      398.5
+     ],
+     "label": "ID / Passport"
+    }
+   ]
+  },
+  "beneficiary_3_dob": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תאריך לידה",
+    "en": "Birth date"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 3
+   },
+   "key": "beneficiary_3_dob",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_3_dob",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      234.5,
+      369.6,
+      323.8,
+      398.5
+     ],
+     "label": "תאריך לידה"
+    },
+    {
+     "name": "en_4_beneficiary_3_dob",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      271.2,
+      369.6,
+      360.5,
+      398.5
+     ],
+     "label": "Birth date"
+    }
+   ]
+  },
+  "beneficiary_3_relation": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:relation",
+   "labels": {
+    "he": "קרבה",
+    "en": "Relationship"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 3
+   },
+   "key": "beneficiary_3_relation",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_3_relation",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      137.3,
+      369.6,
+      226.5,
+      398.5
+     ],
+     "label": "קרבה"
+    },
+    {
+     "name": "en_4_beneficiary_3_relation",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      368.5,
+      369.6,
+      457.7,
+      398.5
+     ],
+     "label": "Relationship"
+    }
+   ]
+  },
+  "beneficiary_3_sex": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:gender_short",
+   "labels": {
+    "he": "מין",
+    "en": "Sex"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 3
+   },
+   "key": "beneficiary_3_sex",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_3_sex",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      84.6,
+      369.6,
+      129.3,
+      398.5
+     ],
+     "label": "מין"
+    },
+    {
+     "name": "en_4_beneficiary_3_sex",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      465.7,
+      369.6,
+      510.4,
+      398.5
+     ],
+     "label": "Sex"
+    }
+   ]
+  },
+  "beneficiary_3_share": {
+   "source": "client",
+   "phase": "submit",
+   "format": "percent",
+   "labels": {
+    "he": "חלק (%)",
+    "en": "Share (%)"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 3
+   },
+   "key": "beneficiary_3_share",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_3_share",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      369.6,
+      76.6,
+      398.5
+     ],
+     "label": "חלק (%)"
+    },
+    {
+     "name": "en_4_beneficiary_3_share",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      518.4,
+      369.6,
+      563.0,
+      398.5
+     ],
+     "label": "Share (%)"
+    }
+   ]
+  },
+  "beneficiary_4_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "מוטב 4 · שם מלא",
+    "en": "Beneficiary 4 · Full name"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 4
+   },
+   "key": "beneficiary_4_name",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_4_name",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      429.1,
+      422.5,
+      563.0,
+      451.5
+     ],
+     "label": "מוטב 4 · שם מלא"
+    },
+    {
+     "name": "en_4_beneficiary_4_name",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      422.5,
+      165.9,
+      451.5
+     ],
+     "label": "Beneficiary 4 · Full name"
+    }
+   ]
+  },
+  "beneficiary_4_id": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "זהות / דרכון",
+    "en": "ID / Passport"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 4
+   },
+   "key": "beneficiary_4_id",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_4_id",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      331.8,
+      422.5,
+      421.1,
+      451.5
+     ],
+     "label": "זהות / דרכון"
+    },
+    {
+     "name": "en_4_beneficiary_4_id",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      173.9,
+      422.5,
+      263.2,
+      451.5
+     ],
+     "label": "ID / Passport"
+    }
+   ]
+  },
+  "beneficiary_4_dob": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תאריך לידה",
+    "en": "Birth date"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 4
+   },
+   "key": "beneficiary_4_dob",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_4_dob",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      234.5,
+      422.5,
+      323.8,
+      451.5
+     ],
+     "label": "תאריך לידה"
+    },
+    {
+     "name": "en_4_beneficiary_4_dob",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      271.2,
+      422.5,
+      360.5,
+      451.5
+     ],
+     "label": "Birth date"
+    }
+   ]
+  },
+  "beneficiary_4_relation": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:relation",
+   "labels": {
+    "he": "קרבה",
+    "en": "Relationship"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 4
+   },
+   "key": "beneficiary_4_relation",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_4_relation",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      137.3,
+      422.5,
+      226.5,
+      451.5
+     ],
+     "label": "קרבה"
+    },
+    {
+     "name": "en_4_beneficiary_4_relation",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      368.5,
+      422.5,
+      457.7,
+      451.5
+     ],
+     "label": "Relationship"
+    }
+   ]
+  },
+  "beneficiary_4_sex": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:gender_short",
+   "labels": {
+    "he": "מין",
+    "en": "Sex"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 4
+   },
+   "key": "beneficiary_4_sex",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_4_sex",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      84.6,
+      422.5,
+      129.3,
+      451.5
+     ],
+     "label": "מין"
+    },
+    {
+     "name": "en_4_beneficiary_4_sex",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      465.7,
+      422.5,
+      510.4,
+      451.5
+     ],
+     "label": "Sex"
+    }
+   ]
+  },
+  "beneficiary_4_share": {
+   "source": "client",
+   "phase": "submit",
+   "format": "percent",
+   "labels": {
+    "he": "חלק (%)",
+    "en": "Share (%)"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 4
+   },
+   "key": "beneficiary_4_share",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_4_share",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      422.5,
+      76.6,
+      451.5
+     ],
+     "label": "חלק (%)"
+    },
+    {
+     "name": "en_4_beneficiary_4_share",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      518.4,
+      422.5,
+      563.0,
+      451.5
+     ],
+     "label": "Share (%)"
+    }
+   ]
+  },
+  "beneficiary_5_name": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "מוטב 5 · שם מלא",
+    "en": "Beneficiary 5 · Full name"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 5
+   },
+   "key": "beneficiary_5_name",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_5_name",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      429.1,
+      475.5,
+      563.0,
+      504.5
+     ],
+     "label": "מוטב 5 · שם מלא"
+    },
+    {
+     "name": "en_4_beneficiary_5_name",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      475.5,
+      165.9,
+      504.5
+     ],
+     "label": "Beneficiary 5 · Full name"
+    }
+   ]
+  },
+  "beneficiary_5_id": {
+   "source": "client",
+   "phase": "submit",
+   "format": "text",
+   "labels": {
+    "he": "זהות / דרכון",
+    "en": "ID / Passport"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 5
+   },
+   "key": "beneficiary_5_id",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_5_id",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      331.8,
+      475.5,
+      421.1,
+      504.5
+     ],
+     "label": "זהות / דרכון"
+    },
+    {
+     "name": "en_4_beneficiary_5_id",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      173.9,
+      475.5,
+      263.2,
+      504.5
+     ],
+     "label": "ID / Passport"
+    }
+   ]
+  },
+  "beneficiary_5_dob": {
+   "source": "client",
+   "phase": "submit",
+   "format": "date",
+   "labels": {
+    "he": "תאריך לידה",
+    "en": "Birth date"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 5
+   },
+   "key": "beneficiary_5_dob",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_5_dob",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      234.5,
+      475.5,
+      323.8,
+      504.5
+     ],
+     "label": "תאריך לידה"
+    },
+    {
+     "name": "en_4_beneficiary_5_dob",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      271.2,
+      475.5,
+      360.5,
+      504.5
+     ],
+     "label": "Birth date"
+    }
+   ]
+  },
+  "beneficiary_5_relation": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:relation",
+   "labels": {
+    "he": "קרבה",
+    "en": "Relationship"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 5
+   },
+   "key": "beneficiary_5_relation",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_5_relation",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      137.3,
+      475.5,
+      226.5,
+      504.5
+     ],
+     "label": "קרבה"
+    },
+    {
+     "name": "en_4_beneficiary_5_relation",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      368.5,
+      475.5,
+      457.7,
+      504.5
+     ],
+     "label": "Relationship"
+    }
+   ]
+  },
+  "beneficiary_5_sex": {
+   "source": "client",
+   "phase": "submit",
+   "format": "enum:gender_short",
+   "labels": {
+    "he": "מין",
+    "en": "Sex"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 5
+   },
+   "key": "beneficiary_5_sex",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_5_sex",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      84.6,
+      475.5,
+      129.3,
+      504.5
+     ],
+     "label": "מין"
+    },
+    {
+     "name": "en_4_beneficiary_5_sex",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      465.7,
+      475.5,
+      510.4,
+      504.5
+     ],
+     "label": "Sex"
+    }
+   ]
+  },
+  "beneficiary_5_share": {
+   "source": "client",
+   "phase": "submit",
+   "format": "percent",
+   "labels": {
+    "he": "חלק (%)",
+    "en": "Share (%)"
+   },
+   "when": {
+    "field": "nominate",
+    "in": [
+     "yes"
+    ],
+    "beneficiary": 5
+   },
+   "key": "beneficiary_5_share",
+   "targets": [
+    {
+     "name": "he_4_beneficiary_5_share",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      475.5,
+      76.6,
+      504.5
+     ],
+     "label": "חלק (%)"
+    },
+    {
+     "name": "en_4_beneficiary_5_share",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      518.4,
+      475.5,
+      563.0,
+      504.5
+     ],
+     "label": "Share (%)"
+    }
+   ]
+  },
+  "signed_date": {
+   "source": "process",
+   "phase": "sign",
+   "format": "date",
+   "labels": {
+    "he": "תאריך חתימה",
+    "en": "Date signed"
+   },
+   "when": null,
+   "note": "Filled by the signature provider with the client's completion date (Asia/Jerusalem) before sealing.",
+   "key": "signed_date",
+   "targets": [
+    {
+     "name": "he_3_signed_date",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      611.6,
+      203.7,
+      637.5
+     ],
+     "label": "תאריך חתימה"
+    },
+    {
+     "name": "he_4_signed_date",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      226.0,
+      756.0,
+      398.0,
+      785.0
+     ],
+     "label": "תאריך חתימה"
+    },
+    {
+     "name": "he_7_signed_date",
+     "page": 7,
+     "lang": "he",
+     "section_page": 7,
+     "rect": [
+      301.5,
+      559.8,
+      428.3,
+      580.8
+     ],
+     "label": "תאריך חתימה"
+    },
+    {
+     "name": "en_3_signed_date",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      391.3,
+      628.6,
+      563.0,
+      654.6
+     ],
+     "label": "Date signed"
+    },
+    {
+     "name": "en_4_signed_date",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      226.0,
+      756.0,
+      398.0,
+      785.0
+     ],
+     "label": "Date signed"
+    },
+    {
+     "name": "en_7_signed_date",
+     "page": 14,
+     "lang": "en",
+     "section_page": 7,
+     "rect": [
+      166.7,
+      610.3,
+      293.5,
+      631.3
+     ],
+     "label": "Date signed"
+    }
+   ]
+  },
+  "signature": {
+   "source": "process",
+   "phase": "sign",
+   "format": "signature",
+   "labels": {
+    "he": "חתימת המשקיע",
+    "en": "Investor signature"
+   },
+   "when": null,
+   "note": "Provider signature anchor. Requires a deliberate action by the investor on every page.",
+   "key": "signature",
+   "targets": [
+    {
+     "name": "he_1_signature",
+     "page": 1,
+     "lang": "he",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "חתימת המשקיע"
+    },
+    {
+     "name": "he_2_signature",
+     "page": 2,
+     "lang": "he",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "חתימת המשקיע"
+    },
+    {
+     "name": "he_3_signature",
+     "page": 3,
+     "lang": "he",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "חתימת המשקיע"
+    },
+    {
+     "name": "he_4_signature",
+     "page": 4,
+     "lang": "he",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "חתימת המשקיע"
+    },
+    {
+     "name": "he_5_signature",
+     "page": 5,
+     "lang": "he",
+     "section_page": 5,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "חתימת המשקיע"
+    },
+    {
+     "name": "he_6_signature",
+     "page": 6,
+     "lang": "he",
+     "section_page": 6,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "חתימת המשקיע"
+    },
+    {
+     "name": "he_7_signature",
+     "page": 7,
+     "lang": "he",
+     "section_page": 7,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "חתימת המשקיע"
+    },
+    {
+     "name": "en_1_signature",
+     "page": 8,
+     "lang": "en",
+     "section_page": 1,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "Investor signature"
+    },
+    {
+     "name": "en_2_signature",
+     "page": 9,
+     "lang": "en",
+     "section_page": 2,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "Investor signature"
+    },
+    {
+     "name": "en_3_signature",
+     "page": 10,
+     "lang": "en",
+     "section_page": 3,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "Investor signature"
+    },
+    {
+     "name": "en_4_signature",
+     "page": 11,
+     "lang": "en",
+     "section_page": 4,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "Investor signature"
+    },
+    {
+     "name": "en_5_signature",
+     "page": 12,
+     "lang": "en",
+     "section_page": 5,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "Investor signature"
+    },
+    {
+     "name": "en_6_signature",
+     "page": 13,
+     "lang": "en",
+     "section_page": 6,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "Investor signature"
+    },
+    {
+     "name": "en_7_signature",
+     "page": 14,
+     "lang": "en",
+     "section_page": 7,
+     "rect": [
+      32.0,
+      730.0,
+      204.0,
+      785.0
+     ],
+     "label": "Investor signature"
+    }
+   ]
+  },
+  "officer": {
+   "source": "config",
+   "phase": "issue",
+   "format": "officer",
+   "labels": {
+    "he": "מורשה חתימה ותפקיד",
+    "en": "Authorised officer and role"
+   },
+   "when": null,
+   "key": "officer",
+   "targets": [
+    {
+     "name": "he_7_officer",
+     "page": 7,
+     "lang": "he",
+     "section_page": 7,
+     "rect": [
+      166.7,
+      559.8,
+      293.5,
+      580.8
+     ],
+     "label": "מורשה חתימה ותפקיד"
+    },
+    {
+     "name": "en_7_officer",
+     "page": 14,
+     "lang": "en",
+     "section_page": 7,
+     "rect": [
+      301.5,
+      610.3,
+      428.3,
+      631.3
+     ],
+     "label": "Authorised officer and role"
+    }
+   ]
+  },
+  "approved_date": {
+   "source": "process",
+   "phase": "issue",
+   "format": "date",
+   "labels": {
+    "he": "תאריך אישור",
+    "en": "Approval date"
+   },
+   "when": null,
+   "note": "Actual day of Sivan's approval in Israel (Asia/Jerusalem).",
+   "key": "approved_date",
+   "targets": [
+    {
+     "name": "he_7_approved_date",
+     "page": 7,
+     "lang": "he",
+     "section_page": 7,
+     "rect": [
+      32.0,
+      559.8,
+      158.7,
+      580.8
+     ],
+     "label": "תאריך אישור"
+    },
+    {
+     "name": "en_7_approved_date",
+     "page": 14,
+     "lang": "en",
+     "section_page": 7,
+     "rect": [
+      436.3,
+      610.3,
+      563.0,
+      631.3
+     ],
+     "label": "Approval date"
+    }
+   ]
+  },
+  "officer_signature": {
+   "source": "process",
+   "phase": "issue",
+   "format": "overlay",
+   "labels": {
+    "he": "אישור הצד המתקשר",
+    "en": "Contracting party approval"
+   },
+   "when": null,
+   "note": "Stamp + signature overlay, only after authorised approval.",
+   "overlay": {
+    "order": [
+     "stamp",
+     "signature"
+    ],
+    "align": "center",
+    "keep_aspect": true,
+    "size_pt": [
+     172,
+     55
+    ]
+   },
+   "key": "officer_signature",
+   "targets": [
+    {
+     "name": "he_7_officer_signature",
+     "page": 7,
+     "lang": "he",
+     "section_page": 7,
+     "rect": [
+      226.0,
+      730.0,
+      398.0,
+      785.0
+     ],
+     "label": "אישור הצד המתקשר"
+    },
+    {
+     "name": "en_7_officer_signature",
+     "page": 14,
+     "lang": "en",
+     "section_page": 7,
+     "rect": [
+      226.0,
+      730.0,
+      398.0,
+      785.0
+     ],
+     "label": "Contracting party approval"
+    }
+   ]
+  },
+  "client_language": {
+   "source": "client",
+   "phase": "submit",
+   "format": "process",
+   "labels": {
+    "he": "שפת הלקוח",
+    "en": "Client language"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "client_language",
+   "targets": []
+  },
+  "wa_opt_in": {
+   "source": "client",
+   "phase": "never",
+   "format": "process",
+   "labels": {
+    "he": "הסכמה לקבלת הודעות WhatsApp",
+    "en": "WhatsApp opt-in"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "wa_opt_in",
+   "targets": []
+  },
+  "decl_accuracy": {
+   "source": "client",
+   "phase": "submit",
+   "format": "process",
+   "labels": {
+    "he": "אישור נכונות המידע",
+    "en": "Information accuracy"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "decl_accuracy",
+   "targets": []
+  },
+  "decl_understanding": {
+   "source": "client",
+   "phase": "submit",
+   "format": "process",
+   "labels": {
+    "he": "הצהרת הבנת התוכן",
+    "en": "Acknowledgement of understanding"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "decl_understanding",
+   "targets": []
+  },
+  "decl_privacy": {
+   "source": "client",
+   "phase": "submit",
+   "format": "process",
+   "labels": {
+    "he": "קבלה ופרטיות",
+    "en": "Acceptance and privacy"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "decl_privacy",
+   "targets": []
+  },
+  "decl_esign": {
+   "source": "client",
+   "phase": "submit",
+   "format": "process",
+   "labels": {
+    "he": "הסכמה לחתימה ומסירה אלקטרונית",
+    "en": "Electronic execution consent"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "decl_esign",
+   "targets": []
+  },
+  "passport_file": {
+   "source": "client",
+   "phase": "submit",
+   "format": "process",
+   "labels": {
+    "he": "צילום דרכון (פרטי, אינו מוטמע במסמך)",
+    "en": "Passport copy (private, never embedded)"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "passport_file",
+   "targets": []
+  },
+  "client_notes": {
+   "source": "client",
+   "phase": "never",
+   "format": "process",
+   "labels": {
+    "he": "הערות",
+    "en": "Notes"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "client_notes",
+   "targets": []
+  },
+  "beneficiary_count": {
+   "source": "client",
+   "phase": "never",
+   "format": "process",
+   "labels": {
+    "he": "מספר מוטבים",
+    "en": "Number of beneficiaries"
+   },
+   "when": null,
+   "process_only": true,
+   "key": "beneficiary_count",
+   "targets": []
+  }
+ }
+}

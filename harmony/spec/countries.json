@@ -1,0 +1,298 @@
+{
+ "IL": {
+  "he": "ישראל",
+  "en": "Israel"
+ },
+ "GR": {
+  "he": "יוון",
+  "en": "Greece"
+ },
+ "CY": {
+  "he": "קפריסין",
+  "en": "Cyprus"
+ },
+ "US": {
+  "he": "ארצות הברית",
+  "en": "United States"
+ },
+ "GB": {
+  "he": "בריטניה",
+  "en": "United Kingdom"
+ },
+ "FR": {
+  "he": "צרפת",
+  "en": "France"
+ },
+ "DE": {
+  "he": "גרמניה",
+  "en": "Germany"
+ },
+ "IT": {
+  "he": "איטליה",
+  "en": "Italy"
+ },
+ "ES": {
+  "he": "ספרד",
+  "en": "Spain"
+ },
+ "PT": {
+  "he": "פורטוגל",
+  "en": "Portugal"
+ },
+ "NL": {
+  "he": "הולנד",
+  "en": "Netherlands"
+ },
+ "BE": {
+  "he": "בלגיה",
+  "en": "Belgium"
+ },
+ "LU": {
+  "he": "לוקסמבורג",
+  "en": "Luxembourg"
+ },
+ "CH": {
+  "he": "שווייץ",
+  "en": "Switzerland"
+ },
+ "AT": {
+  "he": "אוסטריה",
+  "en": "Austria"
+ },
+ "IE": {
+  "he": "אירלנד",
+  "en": "Ireland"
+ },
+ "SE": {
+  "he": "שוודיה",
+  "en": "Sweden"
+ },
+ "NO": {
+  "he": "נורווגיה",
+  "en": "Norway"
+ },
+ "DK": {
+  "he": "דנמרק",
+  "en": "Denmark"
+ },
+ "FI": {
+  "he": "פינלנד",
+  "en": "Finland"
+ },
+ "PL": {
+  "he": "פולין",
+  "en": "Poland"
+ },
+ "CZ": {
+  "he": "צ׳כיה",
+  "en": "Czech Republic"
+ },
+ "HU": {
+  "he": "הונגריה",
+  "en": "Hungary"
+ },
+ "RO": {
+  "he": "רומניה",
+  "en": "Romania"
+ },
+ "BG": {
+  "he": "בולגריה",
+  "en": "Bulgaria"
+ },
+ "HR": {
+  "he": "קרואטיה",
+  "en": "Croatia"
+ },
+ "SI": {
+  "he": "סלובניה",
+  "en": "Slovenia"
+ },
+ "SK": {
+  "he": "סלובקיה",
+  "en": "Slovakia"
+ },
+ "EE": {
+  "he": "אסטוניה",
+  "en": "Estonia"
+ },
+ "LV": {
+  "he": "לטביה",
+  "en": "Latvia"
+ },
+ "LT": {
+  "he": "ליטא",
+  "en": "Lithuania"
+ },
+ "MT": {
+  "he": "מלטה",
+  "en": "Malta"
+ },
+ "UA": {
+  "he": "אוקראינה",
+  "en": "Ukraine"
+ },
+ "RU": {
+  "he": "רוסיה",
+  "en": "Russia"
+ },
+ "BY": {
+  "he": "בלארוס",
+  "en": "Belarus"
+ },
+ "MD": {
+  "he": "מולדובה",
+  "en": "Moldova"
+ },
+ "GE": {
+  "he": "גאורגיה",
+  "en": "Georgia"
+ },
+ "AZ": {
+  "he": "אזרבייג׳ן",
+  "en": "Azerbaijan"
+ },
+ "TR": {
+  "he": "טורקיה",
+  "en": "Turkey"
+ },
+ "CA": {
+  "he": "קנדה",
+  "en": "Canada"
+ },
+ "MX": {
+  "he": "מקסיקו",
+  "en": "Mexico"
+ },
+ "AR": {
+  "he": "ארגנטינה",
+  "en": "Argentina"
+ },
+ "BR": {
+  "he": "ברזיל",
+  "en": "Brazil"
+ },
+ "CL": {
+  "he": "צ׳ילה",
+  "en": "Chile"
+ },
+ "CO": {
+  "he": "קולומביה",
+  "en": "Colombia"
+ },
+ "UY": {
+  "he": "אורוגוואי",
+  "en": "Uruguay"
+ },
+ "PA": {
+  "he": "פנמה",
+  "en": "Panama"
+ },
+ "AU": {
+  "he": "אוסטרליה",
+  "en": "Australia"
+ },
+ "NZ": {
+  "he": "ניו זילנד",
+  "en": "New Zealand"
+ },
+ "ZA": {
+  "he": "דרום אפריקה",
+  "en": "South Africa"
+ },
+ "MA": {
+  "he": "מרוקו",
+  "en": "Morocco"
+ },
+ "EG": {
+  "he": "מצרים",
+  "en": "Egypt"
+ },
+ "JO": {
+  "he": "ירדן",
+  "en": "Jordan"
+ },
+ "AE": {
+  "he": "איחוד האמירויות",
+  "en": "United Arab Emirates"
+ },
+ "BH": {
+  "he": "בחריין",
+  "en": "Bahrain"
+ },
+ "IN": {
+  "he": "הודו",
+  "en": "India"
+ },
+ "TH": {
+  "he": "תאילנד",
+  "en": "Thailand"
+ },
+ "SG": {
+  "he": "סינגפור",
+  "en": "Singapore"
+ },
+ "HK": {
+  "he": "הונג קונג",
+  "en": "Hong Kong"
+ },
+ "CN": {
+  "he": "סין",
+  "en": "China"
+ },
+ "JP": {
+  "he": "יפן",
+  "en": "Japan"
+ },
+ "KR": {
+  "he": "דרום קוריאה",
+  "en": "South Korea"
+ },
+ "PH": {
+  "he": "הפיליפינים",
+  "en": "Philippines"
+ },
+ "VN": {
+  "he": "וייטנאם",
+  "en": "Vietnam"
+ },
+ "ET": {
+  "he": "אתיופיה",
+  "en": "Ethiopia"
+ },
+ "KZ": {
+  "he": "קזחסטן",
+  "en": "Kazakhstan"
+ },
+ "UZ": {
+  "he": "אוזבקיסטן",
+  "en": "Uzbekistan"
+ },
+ "MC": {
+  "he": "מונקו",
+  "en": "Monaco"
+ },
+ "LI": {
+  "he": "ליכטנשטיין",
+  "en": "Liechtenstein"
+ },
+ "IS": {
+  "he": "איסלנד",
+  "en": "Iceland"
+ },
+ "RS": {
+  "he": "סרביה",
+  "en": "Serbia"
+ },
+ "ME": {
+  "he": "מונטנגרו",
+  "en": "Montenegro"
+ },
+ "AL": {
+  "he": "אלבניה",
+  "en": "Albania"
+ },
+ "MK": {
+  "he": "מקדוניה הצפונית",
+  "en": "North Macedonia"
+ }
+}

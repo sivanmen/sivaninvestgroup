@@ -1,0 +1,46 @@
+{
+  "_comment": "Non-secret settings. Copy to $PRIVATE_DIR/Config.json and adjust. Secrets live only in the server env file.",
+  "public_base_url": "https://sivaninvestgroup.com",
+  "paths": { "client": "/harmony-application/", "admin": "/harmony-admin/", "api": "/harmony-api/" },
+  "dispatch_enabled": false,
+  "scheduler": "n8n",
+  "projects": [
+    { "id": "harmony-chania", "he": "HARMONY · כאניה, כרתים", "en": "HARMONY · Chania, Crete" }
+  ],
+  "officer": { "name_he": "סיוון מנחם", "name_en": "Sivan Menahem", "role_he": "מנכ״ל", "role_en": "CEO", "role_approved": false },
+  "recipients": {
+    "internal_review": ["sivanmen@gmail.com", "support@sivaninvestgroup.com"],
+    "invite_cc": ["sivanmen@gmail.com"],
+    "signed_admin": ["sivanmen@gmail.com"]
+  },
+  "mail": {
+    "from": "HARMONY · Sivan Invest Group <support@sivaninvestgroup.com>",
+    "reply_to": "support@sivaninvestgroup.com",
+    "provider": "mock",
+    "attachment_channel_secure": false,
+    "cid": { "harmony": "logo.png", "sig": "4-5.png", "sivan": "sivaninvest-logo.png", "portrait_invite": "portrait-2.jpg", "portrait_thanks": "portrait-1.jpg" }
+  },
+  "whatsapp": {
+    "provider": "mock",
+    "sender_display": "+972559210057",
+    "graph_version": "v21.0",
+    "templates": {
+      "he": { "name": "harmony_sign_invite_he", "language": "he" },
+      "en": { "name": "harmony_sign_invite_en", "language": "en" }
+    },
+    "_note": "Template names are proposals; replace with the names/languages approved in the WABA. The phone_number_id is an API id, never the phone number."
+  },
+  "signature": {
+    "provider": "mock",
+    "powerdoc": {
+      "base_url": "https://extapi.powerdoc.co",
+      "area_template_id": "",
+      "eot_signed_form_id": "",
+      "language_from_client": true
+    }
+  },
+  "links": { "sign_ttl_hours": 168, "signed_copy_ttl_hours": 720, "otp_ttl_minutes": 10, "otp_max_attempts": 5 },
+  "jobs": { "max_attempts": 6, "lease_seconds": 120, "backoff_seconds": [30, 120, 600, 1800, 3600, 7200], "batch": 10 },
+  "reconcile_minutes": 30,
+  "overlay_defaults": { "scale": 1.0, "dx": 0, "dy": 0, "sig_ratio": 0.92 }
+}

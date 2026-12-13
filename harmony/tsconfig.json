@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "es2023", "module": "nodenext", "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true, "noEmit": true, "strict": false, "noImplicitAny": false,
+    "allowJs": true, "checkJs": false, "skipLibCheck": true, "types": ["node"],
+    "erasableSyntaxOnly": true, "verbatimModuleSyntax": false
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
+}

@@ -1,0 +1,119 @@
+// Message builders. All variables are HTML-escaped; only server-built fragments are inserted raw.
+// Links are HTTPS on the allow-listed origin only. Inline images are MIME CID attachments.
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, settings, safeUrl } from '../config.ts';
+import type { Attachment, Mail } from '../adapters/mail.ts';
+
+export const esc = (s: any) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const LAYOUT = fs.readFileSync(path.join(ROOT, 'mail', 'layout.html'), 'utf8');
+
+function fill(tpl: string, vars: Record<string, any>) {
+  return tpl.replace(/\{\{\{(\w+)\}\}\}/g, (_, k) => vars[k] ?? '').replace(/\{\{(\w+)\}\}/g, (_, k) => esc(vars[k]));
+}
+
+function cidAsset(cid: string): Attachment {
+  const file = settings.mail.cid[cid];
+  const p = path.join(ROOT, 'mail', 'build', file);
+  return { filename: file, content: fs.readFileSync(p), contentType: file.endsWith('.jpg') ? 'image/jpeg' : 'image/png', cid };
+}
+
+const p = (t: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.75;">${t}</p>`;
+const button = (href: string, label: string) =>
+  `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:22px 0 26px;"><tr><td style="background:#1F3A2E;border-radius:4px;">
+   <a href="${esc(href)}" style="display:inline-block;padding:13px 26px;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:bold;">${esc(label)}</a></td></tr></table>`;
+
+function signature(lang: 'he' | 'en', portraitCid: string) {
+  const he = lang === 'he';
+  return `<tr><td style="padding:4px 32px 26px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #E7DFC9;"><tr>
+  <td dir="${he ? 'rtl' : 'ltr'}" style="padding-top:18px;text-align:${he ? 'right' : 'left'};font-size:14px;line-height:1.6;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="${he ? 'right' : 'left'}"><tr>
+      ${he ? '' : `<td style="padding-${he ? 'left' : 'right'}:14px;"><img src="cid:${portraitCid}" width="62" height="77" alt="${esc(he ? 'סיוון מנחם' : 'Sivan Menahem')}" style="display:block;border:0;border-radius:4px;width:62px;height:77px;object-fit:cover;"></td>`}
+      <td dir="${he ? 'rtl' : 'ltr'}" style="text-align:${he ? 'right' : 'left'};vertical-align:middle;">
+        ${he ? 'בברכה אישית,' : 'With personal regards,'}<br><strong>${he ? 'סיוון מנחם' : 'Sivan Menahem'}</strong><br>
+        <span style="color:#555;">${he ? 'מנכ״ל קבוצת סיון השקעות' : 'CEO, Sivan Invest Group'}</span></td>
+      ${he ? `<td style="padding-right:14px;"><img src="cid:${portraitCid}" width="62" height="77" alt="סיוון מנחם" style="display:block;border:0;border-radius:4px;width:62px;height:77px;object-fit:cover;"></td>` : ''}
+    </tr></table></td></tr></table></td></tr>`;
+}
+
+function compose(o: { lang: 'he' | 'en'; subject: string; title: string; preheader: string; bodyHtml: string; portrait?: string; to: string[]; cc?: string[]; text: string; tag: string; key: string; extraAttachments?: Attachment[] }): Mail {
+  const html = fill(LAYOUT, {
+    lang: o.lang, dir: o.lang === 'he' ? 'rtl' : 'ltr', align: o.lang === 'he' ? 'right' : 'left', subject: o.subject, title: o.title, preheader: o.preheader,
+    body_html: o.bodyHtml, signature_html: o.portrait ? signature(o.lang, o.portrait) : '',
+  });
+  const cids = ['harmony', 'sivan', 'sig', ...(o.portrait ? [o.portrait] : [])];
+  return { to: o.to, cc: o.cc, subject: o.subject, html, text: o.text, tag: o.tag, idempotencyKey: o.key, attachments: [...cids.map(cidAsset), ...(o.extraAttachments || [])] };
+}
+
+// ---------------------------------------------------------------------------------------------
+/** Internal review mail (Hebrew) with the field table and "open for review & edit" button. No personal images. */
+export function reviewMail(o: { appId: string; rows: { key: string; label: string; value: string }[]; trackLabel: string; key: string; to: string[] }) {
+  const link = safeUrl(`/harmony-admin/#/applications/${o.appId}`); // random id only, login + permission required
+  const review_table_html = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:13px;margin:6px 0 4px;">
+   <tr><th align="right" style="padding:7px 8px;background:#F5EFE3;border-bottom:1px solid #E7DFC9;">שדה</th><th align="right" style="padding:7px 8px;background:#F5EFE3;border-bottom:1px solid #E7DFC9;">מפתח</th><th align="right" style="padding:7px 8px;background:#F5EFE3;border-bottom:1px solid #E7DFC9;">ערך</th></tr>
+   ${o.rows.map((r) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #EEE;color:#555;">${esc(r.label)}</td><td dir="ltr" style="padding:6px 8px;border-bottom:1px solid #EEE;font-family:monospace;color:#777;text-align:right;">${esc(r.key)}</td><td style="padding:6px 8px;border-bottom:1px solid #EEE;"><bdi>${esc(r.value)}</bdi></td></tr>`).join('')}
+  </table>`;
+  const body = p('התקבלה בקשת הצטרפות חדשה ל־HARMONY. הבקשה נשמרה ומחכה לבדיקה. לא נשלח דבר ללקוח.') +
+    p(`מסלול: <strong>${esc(o.trackLabel)}</strong>`) + button(link, 'פתח לבדיקה ועריכה') + review_table_html +
+    p('<span style="font-size:12px;color:#777;">הקישור דורש כניסה עם הרשאת משתמש. פתיחת הקישור אינה מאשרת דבר.</span>');
+  const text = ['התקבלה בקשת הצטרפות חדשה ל־HARMONY.', `מסלול: ${o.trackLabel}`, '', ...o.rows.map((r) => `${r.label} (${r.key}): ${r.value}`), '', `פתח לבדיקה ועריכה: ${link}`, 'הקישור דורש כניסה. פתיחתו אינה מאשרת דבר.'].join('\n');
+  return compose({ lang: 'he', subject: 'בקשת הצטרפות חדשה לבדיקה | HARMONY', title: 'בקשה חדשה לבדיקה', preheader: 'בקשת הצטרפות חדשה ממתינה לבדיקה', bodyHtml: body, to: o.to, text, tag: 'review_mail', key: o.key });
+}
+
+/** Invitation to sign: client is the recipient, Sivan in visible CC. The link is OUR protected gateway (OTP), never the provider link. */
+export function inviteMail(o: { lang: 'he' | 'en'; firstName: string; gatewayPath: string; to: string; cc: string[]; key: string; demo: boolean }) {
+  const he = o.lang === 'he';
+  const link = safeUrl(o.gatewayPath);
+  const demo = o.demo ? p(`<span style="font-size:12px;color:#9a3b3b;">${he ? 'סביבת בדיקות · הדמו במייל אינו קישור חתימה פעיל.' : 'Staging · this demo is not an active signing link.'}</span>`) : '';
+  const body = he
+    ? p(`שלום ${esc(o.firstName)},`) + p('עברנו על פרטי הבקשה שלך. לפני החתימה, חשוב לבדוק את הפרטים האישיים ואת התנאים שסוכמו איתך. המסמך כולל שבעה עמודים בעברית ושבעה באנגלית. בכל עמוד יש לאשר את החתימה בנפרד.') +
+      p('לפני הפתיחה נשלח קוד אימות לטלפון שאימתת. אם נדרש תיקון, אפשר להשיב למייל הזה לפני החתימה ונעזור לך להשלים אותו.') + button(link, 'לעיון ולחתימה') + demo
+    : p(`Hello ${esc(o.firstName)},`) + p('We have reviewed your application. Before signing, please check your personal details and the terms agreed with you. The document has seven pages in Hebrew and seven in English, and each page needs its own signature confirmation.') +
+      p('Before it opens, we will send a verification code to your verified phone. If anything needs correcting, reply to this email before signing and we will help.') + button(link, 'Review and sign') + demo;
+  const text = he
+    ? `שלום ${o.firstName},\nהמסמך שלך מוכן לעיון ולחתימה (7 עמודים בעברית ו־7 באנגלית, אישור חתימה בכל עמוד).\nלפני הפתיחה יישלח קוד אימות לטלפון המאומת.\nלעיון ולחתימה: ${link}\n\nבברכה אישית,\nסיוון מנחם\nמנכ״ל קבוצת סיון השקעות`
+    : `Hello ${o.firstName},\nYour document is ready for review and signature (7 pages in Hebrew, 7 in English; confirm your signature on each page).\nA verification code will be sent to your verified phone before it opens.\nReview and sign: ${link}\n\nWith personal regards,\nSivan Menahem\nCEO, Sivan Invest Group`;
+  return compose({ lang: o.lang, subject: he ? 'המסמך שלך מוכן לעיון | HARMONY' : 'Your document is ready for review | HARMONY', title: he ? 'המסמך שלך מוכן לעיון' : 'Your document is ready for review',
+    preheader: he ? 'טופס HARMONY שלך מוכן לעיון ולחתימה' : 'Your HARMONY form is ready for review and signature', bodyHtml: body, portrait: 'portrait_invite', to: [o.to], cc: o.cc, text, tag: 'invite_email', key: o.key });
+}
+
+/** Thank-you to the client only. Verified access to the signed copy; no claim that money was received. */
+export function thanksMail(o: { lang: 'he' | 'en'; firstName: string; gatewayPath: string; to: string; key: string }) {
+  const he = o.lang === 'he';
+  const link = safeUrl(o.gatewayPath);
+  const body = he
+    ? p(`שלום ${esc(o.firstName)},`) + p('קיבלנו את טופס ההצטרפות החתום שלך ל־HARMONY. תודה שבחרת בנו ללוות אותך בתהליך ההשקעה.') +
+      p('עותק חתום מחכה לך בקישור למטה, לאחר אימות קצר. כדאי לשמור אותו יחד עם מסמכי ההשקעה שלך.') + button(link, 'לקבלת העותק החתום') +
+      p('אם יש לך שאלה על המסמך או על הצעד הבא, אפשר פשוט להשיב למייל הזה. הצוות שלי ואני כאן בשבילך לאורך כל הדרך.')
+    : p(`Hello ${esc(o.firstName)},`) + p('We have received your signed HARMONY application. Thank you for choosing us to accompany your investment journey.') +
+      p('Your signed copy is waiting at the link below after a short verification. Please keep it with your investment documents.') + button(link, 'Get your signed copy') +
+      p('If you have any question about the document or the next step, simply reply to this email. My team and I are here for you all the way.');
+  const text = he
+    ? `שלום ${o.firstName},\nקיבלנו את טופס ההצטרפות החתום שלך ל־HARMONY. תודה על האמון.\nלקבלת העותק החתום (לאחר אימות): ${link}\n\nבברכה אישית,\nסיוון מנחם`
+    : `Hello ${o.firstName},\nWe have received your signed HARMONY application. Thank you for your trust.\nYour signed copy (after verification): ${link}\n\nWith personal regards,\nSivan Menahem`;
+  return compose({ lang: o.lang, subject: he ? `תודה על האמון, ${o.firstName} | HARMONY` : `Thank you for your trust, ${o.firstName} | HARMONY`, title: he ? `תודה על האמון, ${o.firstName}` : `Thank you for your trust, ${o.firstName}`,
+    preheader: he ? 'קיבלנו את הטופס החתום שלך' : 'We received your signed form', bodyHtml: body, portrait: 'portrait_thanks', to: [o.to], text, tag: 'client_thanks', key: o.key });
+}
+
+/** Sivan only: signed original attached (or explicit blocker + secure link fallback). No personal images. */
+export function signedAdminMail(o: { appId: string; clientName: string; pdf?: { name: string; content: Buffer }; sha256: string; fallbackPath?: string; to: string[]; key: string }) {
+  const admin = safeUrl(`/harmony-admin/#/applications/${o.appId}`);
+  const attachLine = o.pdf
+    ? p('הקובץ החתום המקורי מצורף למייל הזה כפי שהתקבל מספק החתימה, ללא שינוי.')
+    : p(`<strong>חסם:</strong> לא ניתן לאבטח קובץ מצורף בערוץ הדואר הנוכחי. במקום הצירוף, העותק החתום זמין בקישור מאובטח הדורש כניסה: <a href="${esc(safeUrl(o.fallbackPath!))}">לעותק החתום</a>. הקישור אינו מחליף את דרישת הצירוף.`);
+  const body = p(`הלקוח <strong>${esc(o.clientName)}</strong> השלים את החתימה על כל 14 העמודים, והחתימה אומתה מול הספק.`) + attachLine +
+    p(`<span dir="ltr" style="font-family:monospace;font-size:12px;color:#555;">SHA-256: ${esc(o.sha256)}</span>`) + button(admin, 'פתח את הבקשה בממשק הניהול') +
+    p('<span style="font-size:12px;color:#777;">הודעה זו אינה מעידה על קבלת כספים או על תחילת ההשקעה.</span>');
+  const text = `הלקוח ${o.clientName} השלים חתימה (14/14) ואומת מול הספק.\n${o.pdf ? 'הקובץ החתום המקורי מצורף.' : 'חסם: אין צירוף מאובטח. העותק בקישור מאובטח: ' + safeUrl(o.fallbackPath!)}\nSHA-256: ${o.sha256}\n${admin}`;
+  return compose({ lang: 'he', subject: 'הלקוח השלים חתימה | HARMONY', title: 'הלקוח השלים חתימה', preheader: 'מסמך HARMONY חתום ומאומת', bodyHtml: body, to: o.to, text, tag: 'signed_admin_mail', key: o.key,
+    extraAttachments: o.pdf ? [{ filename: o.pdf.name, content: o.pdf.content, contentType: 'application/pdf' }] : [] });
+}
+
+/** Contact verification code (client-initiated in the form). */
+export function codeMail(o: { lang: 'he' | 'en'; code: string; to: string; key: string }) {
+  const he = o.lang === 'he';
+  const body = p(he ? 'קוד האימות שלך ל־HARMONY:' : 'Your HARMONY verification code:') + `<p dir="ltr" style="font-size:28px;letter-spacing:6px;font-weight:bold;color:#1F3A2E;margin:6px 0 18px;">${esc(o.code)}</p>` +
+    p(he ? 'הקוד תקף ל־10 דקות. אם לא ביקשת אותו, אפשר להתעלם מהמייל.' : 'The code is valid for 10 minutes. If you did not request it, ignore this email.');
+  return compose({ lang: o.lang, subject: he ? 'קוד אימות | HARMONY' : 'Verification code | HARMONY', title: he ? 'קוד אימות' : 'Verification code', preheader: '', bodyHtml: body, to: [o.to],
+    text: `${o.code}`, tag: 'contact_code', key: o.key });
+}

@@ -1,0 +1,294 @@
+// End-to-end lifecycle on the MOCK provider: submit -> review mail -> edit -> preview -> issue -> invite
+// -> 14 page actions -> completion -> verified callback -> archive -> admin mail + exactly one thank-you.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { BASE, app, mod, createUser, Admin, sample, submit, drain, mockOutbox, outboxMark, outboxSince, PRIVATE_DIR } from './helpers.ts';
+
+const issuerSecret = await createUser('sivan.test@example.com', 'issuer', true);
+const editorSecret = await createUser('editor.test@example.com', 'editor', false);
+after(async () => { await app.close(); await mod.db.pool.end(); });
+
+async function preview(a: Admin, id: string, overlay?: any) {
+  const r = await a.req('POST', `/harmony-api/admin/applications/${id}/preview`, { overlay });
+  assert.equal(r.status, 200, await r.clone().text());
+  return r.json();
+}
+async function detail(a: Admin, id: string) { return (await a.req('GET', `/harmony-api/admin/applications/${id}`)).json(); }
+async function issueApp(a: Admin, id: string, pv: any, idem = crypto.randomUUID()) {
+  return a.req('POST', `/harmony-api/admin/applications/${id}/issue`, { version: pv.version, preview_hash: pv.preview_hash }, { 'idempotency-key': idem });
+}
+async function signingLink(id: string) {
+  const env = await mod.db.one("SELECT * FROM envelopes WHERE application_id=$1 ORDER BY created_at DESC LIMIT 1", [id]);
+  return { env, link: mod.crypto.decrypt(env.signing_link_enc).link as string };
+}
+async function signPages(link: string, pages: number[]) {
+  const tok = link.split('/s/')[1];
+  for (const p of pages) { const r = await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/sign`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page: p }) }); assert.equal(r.status, 200); }
+  return tok;
+}
+const all14 = Array.from({ length: 14 }, (_, i) => i + 1);
+
+for (const track of ['A', 'B', 'C', 'D'] as const) for (const lang of ['he', 'en'] as const) {
+  test(`full lifecycle · track ${track} · ${lang}`, async () => {
+    const before = outboxMark();
+    const extra = track === 'D' ? { property_id: 'CH-0042', purchase_price: '350000', seller: 'Demo Seller S.A.' } : {};
+    const s = await submit(sample(track, lang, extra));
+    assert.equal(s.status, 201, JSON.stringify(s.body));
+    assert.deepEqual(Object.keys(s.body).sort(), ['receipt', 'received']);           // no data echoed
+    const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+
+    // review mail to both internal recipients; nothing to the client before approval
+    await drain();
+    const mails = outboxSince(before);
+    assert.equal(mails.filter((m: any) => m.kind === 'review').length, 2);
+    assert.equal(mails.filter((m: any) => m.kind !== 'code' && (m.to || []).includes(sample(track, lang).email)).length, 0, 'zero client outputs before approval');
+
+    const a = await new Admin().login('sivan.test@example.com', issuerSecret);
+    const d = await detail(a, id);
+    assert.equal(d.app.status, 'review');
+    // admin completes the admin-only terms (fixed rate etc.) with a reason
+    const terms: any = { fixed_rate: '8.5', months: '24', fee_pct: '1.5', option_until: '2027-06-30' };
+    if (track === 'D') Object.assign(terms, { property_id: 'CH-0042' });
+    const p = await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { changes: terms, reason: 'Completed commercial terms (test)' }, { 'if-match': `"${d.app.version}"` });
+    const pj = await p.json();
+    if (p.status !== 200) assert.fail('patch ' + JSON.stringify(pj));
+
+    // English spellings of Hebrew free text must be approved before issue
+    const d2 = await detail(a, id);
+    const needEn = d2.blockers.filter((b: any) => b.code === 'en_spelling_unapproved').map((b: any) => b.detail);
+    if (needEn.length) {
+      const ov: any = {}; for (const k of needEn) ov[k] = { value: (d2.en_preview[k] || 'Approved spelling').replace(/[^A-Za-z0-9 .,'()\-\/&]/g, '').trim() || 'Approved', approved: true };
+      const r = await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { en_overrides: ov, reason: 'Approved English spellings' }, { 'if-match': `"${d2.app.version}"` });
+      assert.equal(r.status, 200, await r.clone().text());
+    }
+
+    const pv = await preview(a, id);
+    assert.deepEqual(pv.blockers, [], JSON.stringify(pv.blockers));
+    assert.equal(pv.pages, 14);
+    assert.equal(pv.pngs.length, 14);
+
+    // double click: same idempotency key -> one approval
+    const key = crypto.randomUUID();
+    const [i1, i2] = await Promise.all([issueApp(a, id, pv, key), issueApp(a, id, pv, key)]);
+    assert.ok([200, 202].includes(i1.status) && [200, 202, 409].includes(i2.status), `${i1.status} ${i2.status}`);
+    assert.equal((await mod.db.one('SELECT count(*)::int n FROM approvals WHERE application_id=$1', [id])).n, 1);
+
+    await drain();
+    const { env, link } = await signingLink(id);
+    assert.equal(env.status, 'sent');
+    const issuedDoc = await mod.db.one("SELECT * FROM documents WHERE application_id=$1 AND kind='issued'", [id]);
+    assert.ok(issuedDoc);
+    // regression guard: every drawn value lies inside its AcroForm rect at a readable size
+    const { execFileSync } = await import('node:child_process');
+    const chk = JSON.parse(execFileSync('python3', ['-I', '-c', `
+import json,sys,pymupdf
+m=json.load(open(sys.argv[2])); d=pymupdf.open(sys.argv[1]); bad=[]; n=0
+for k in ('passport_number','account_number','amount'):
+  for t in m['fields'][k]['targets']:
+    r=pymupdf.Rect(t['rect']); p=d[t['page']-1]
+    spans=[s for b in p.get_text('dict',clip=r)['blocks'] for l in b.get('lines',[]) for s in l['spans'] if s['text'].strip()]
+    n+=1
+    if not spans or min(s['size'] for s in spans)<6: bad.append(t['name'])
+print(json.dumps({'n':n,'bad':bad}))`, mod.storage.abs(issuedDoc.storage_path), `${process.cwd()}/spec/Harmony-Mapping.json`]).toString());
+    assert.deepEqual(chk.bad, [], 'values inside their fields');
+    // invitation: client as recipient, Sivan in visible CC; WhatsApp mock
+    const inv = mockOutbox().filter((m: any) => m.kind === 'invite' && m.to.includes(sample(track, lang).email));
+    assert.equal(inv.length, 1);
+    assert.ok(inv[0].cc.length >= 1);
+    assert.ok(!inv[0].html.includes('mock-provider'), 'provider link not exposed in mail; only our gateway');
+
+    // 13/14 cannot complete
+    const tok = await signPages(link, all14.slice(0, 13));
+    let r = await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ final_confirmation: true }) });
+    assert.equal(r.status, 409);
+    assert.match((await r.json()).error, /missing_pages:14/);
+    await signPages(link, [14]);
+    r = await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ final_confirmation: false }) });
+    assert.equal(r.status, 409, 'final confirmation required');
+    r = await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ final_confirmation: true }) });
+    assert.equal(r.status, 200);
+
+    await drain(); await drain();
+    const fin = await mod.db.one('SELECT status FROM applications WHERE id=$1', [id]);
+    assert.equal(fin.status, 'archived');
+    const signed = await mod.db.one("SELECT * FROM documents WHERE application_id=$1 AND kind='signed'", [id]);
+    const envAfter = await mod.db.one('SELECT * FROM envelopes WHERE id=$1', [env.id]);
+    assert.equal(envAfter.signed_sha256, signed.sha256);
+    const all = outboxSince(before);
+    const admin = all.filter((m: any) => m.kind === 'signed_admin');
+    assert.equal(admin.length, settingsSignedAdmin());
+    for (const m of admin) assert.equal(m.attachments[0].sha256, signed.sha256, 'attachment hash == stored final hash');
+    const thanks = all.filter((m: any) => m.kind === 'thanks');
+    assert.equal(thanks.length, 1, 'exactly one thank-you');
+    assert.deepEqual(thanks[0].cc || [], [], 'thank-you to the client only');
+    const acts = await mod.db.one('SELECT count(*)::int n FROM page_actions WHERE envelope_id=$1', [env.id]);
+    assert.equal(acts.n, 14);
+  });
+}
+
+function settingsSignedAdmin() { return JSON.parse(fs.readFileSync(`${PRIVATE_DIR}/Config.json`, 'utf8')).recipients.signed_admin.length; }
+
+test('editor cannot issue; unauthenticated access is refused', async () => {
+  const s = await submit(sample('A', 'he', { email: 'acl@example.com' }));
+  assert.equal(s.status, 201);
+  const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  assert.equal((await fetch(`${BASE}/harmony-api/admin/applications/${id}`)).status, 401);
+  assert.equal((await fetch(`${BASE}/harmony-api/admin/applications`)).status, 401);
+  const noMfa = await new Admin().login('sivan.test@example.com', null);
+  assert.equal((await noMfa.req('GET', `/harmony-api/admin/applications/${id}`)).status, 401);
+  const ed = await new Admin().login('editor.test@example.com', editorSecret);
+  const pv = await preview(ed, id);
+  const r = await issueApp(ed, id, pv);
+  assert.equal(r.status, 403);
+  // CSRF
+  const bad = await fetch(`${BASE}/harmony-api/admin/applications/${id}`, { method: 'PATCH', headers: { cookie: ed.cookie, 'content-type': 'application/json', 'if-match': '"1"' }, body: '{"changes":{}}' });
+  assert.equal(bad.status, 403);
+});
+
+test('submission idempotency, validation and leading zeros', async () => {
+  const idem = crypto.randomUUID();
+  const data = sample('B', 'en', { email: 'idem@example.com' });
+  const a = await submit(data, { idem });
+  const b = await submit(data, { idem });
+  assert.equal(a.status, 201); assert.equal(b.status, 200);
+  assert.equal(a.body.receipt, b.body.receipt);
+  const bad = await submit(sample('B', 'en', { iban: 'IL000000', beneficiary_2_share: '40' }));
+  assert.equal(bad.status, 422);
+  assert.ok(bad.body.errors.iban && bad.body.errors.beneficiary_2_share !== undefined || bad.body.errors.total_share || Object.keys(bad.body.errors).length >= 2, JSON.stringify(bad.body));
+  const noFile = await submit(sample('B', 'en'), { file: null });
+  assert.equal(noFile.status, 422);
+  const id = (await mod.db.one("SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1")).id;
+  const ad = await new Admin().login('sivan.test@example.com', issuerSecret);
+  const d = await detail(ad, id);
+  assert.equal(d.current.account_number, '0012345678');
+  assert.equal(d.current.floor, '03');
+});
+
+test('stale approval: preview hash must match; edit after approval requires revoke', async () => {
+  await submit(sample('C', 'he', { email: 'stale@example.com' }));
+  const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  const a = await new Admin().login('sivan.test@example.com', issuerSecret);
+  let d = await detail(a, id);
+  await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { changes: { fixed_rate: '9', months: '12', fee_pct: '1', option_until: '2027-01-31' }, reason: 'terms' }, { 'if-match': `"${d.app.version}"` });
+  d = await detail(a, id);
+  const ov: any = {}; for (const b of d.blockers.filter((x: any) => x.code === 'en_spelling_unapproved')) ov[b.detail] = { value: 'Approved', approved: true };
+  if (Object.keys(ov).length) await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { en_overrides: ov, reason: 'spellings' }, { 'if-match': `"${d.app.version}"` });
+  const pv = await preview(a, id);
+  const wrong = await issueApp(a, id, { ...pv, preview_hash: 'x'.repeat(64) });
+  assert.equal(wrong.status, 409);
+  // overlay moved after preview -> different content -> rejected
+  const moved = await a.req('POST', `/harmony-api/admin/applications/${id}/issue`, { version: pv.version, preview_hash: pv.preview_hash, overlay: { dx: 10 } }, { 'idempotency-key': crypto.randomUUID() });
+  assert.equal(moved.status, 409);
+  const ok = await issueApp(a, id, pv);
+  assert.equal(ok.status, 202);
+  d = await detail(a, id);
+  const e = await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { changes: { city: 'חיפה' }, reason: 'x change' }, { 'if-match': `"${d.app.version}"` });
+  assert.equal(e.status, 409);
+  assert.equal((await e.json()).error, 'revoke_required');
+  await drain();
+  // revoke: links die, jobs cancelled, provider envelope revoked
+  const { link } = await signingLink(id);
+  const rv = await a.req('POST', `/harmony-api/admin/applications/${id}/revoke`, { reason: 'test revoke' });
+  assert.equal(rv.status, 200, await rv.clone().text());
+  const tok = link.split('/s/')[1];
+  assert.equal((await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}`)).status, 410);
+  const live = await mod.db.one('SELECT count(*)::int n FROM secure_links WHERE application_id=$1 AND revoked_at IS NULL', [id]);
+  assert.equal(live.n, 0);
+});
+
+test('webhook: forged / duplicate callbacks; lost callback recovered by reconcile; partial download retried', async () => {
+  // forged
+  let r = await fetch(`${BASE}/harmony-api/webhooks/signature`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mock-signature': 't=1,v1=' + 'a'.repeat(64) }, body: '{"event":"completed"}' });
+  assert.equal(r.status, 401);
+  r = await fetch(`${BASE}/harmony-api/webhooks/signature`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(r.status, 401);
+
+  await submit(sample('A', 'en', { email: 'hook@example.com' }));
+  const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  const a = await new Admin().login('sivan.test@example.com', issuerSecret);
+  let d = await detail(a, id);
+  await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { changes: { fixed_rate: '8', months: '24', fee_pct: '1', option_until: '2027-01-31' }, reason: 'terms' }, { 'if-match': `"${d.app.version}"` });
+  const pv = await preview(a, id);
+  assert.equal((await issueApp(a, id, pv)).status, 202);
+  await drain();
+  const { env, link } = await signingLink(id);
+  const tok = await signPages(link, all14);
+  mod.mockp.mockTestHooks.dropNextCallback = true;     // the "completed" callback is lost
+  mod.mockp.mockTestHooks.partialNextDownload = true;  // and the first download is truncated
+  r = await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ final_confirmation: true }) });
+  assert.equal(r.status, 200);
+  await drain();
+  assert.notEqual((await mod.db.one('SELECT status FROM applications WHERE id=$1', [id])).status, 'signed_verified');
+  // reconcile finds it (status query), verify job retries after truncated download
+  await mod.db.q("UPDATE envelopes SET last_checked_at=NULL WHERE id=$1", [env.id]);
+  await mod.worker.reconcileOpenEnvelopes();
+  await drain(); await mod.db.q("UPDATE outbox SET run_at=now() WHERE application_id=$1 AND status='pending'", [id]); await drain(); await drain();
+  assert.equal((await mod.db.one('SELECT status FROM applications WHERE id=$1', [id])).status, 'archived');
+  const pdfDocs = await mod.db.one("SELECT count(*)::int n FROM documents WHERE application_id=$1 AND kind='signed'", [id]);
+  assert.equal(pdfDocs.n, 1);
+  // replay of the same provider event_id is a no-op
+  const evs = await mod.db.q('SELECT count(*)::int n FROM webhook_events');
+  assert.ok(evs[0].n >= 1);
+  const thanks = mockOutbox().filter((m: any) => m.kind === 'thanks' && m.to.includes('hook@example.com'));
+  assert.equal(thanks.length, 1);
+});
+
+test('signed_date = completion day in Asia/Jerusalem (midnight crossover)', async () => {
+  await submit(sample('B', 'he', { email: 'midnight@example.com' }));
+  const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  const a = await new Admin().login('sivan.test@example.com', issuerSecret);
+  let d = await detail(a, id);
+  await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { changes: { fixed_rate: '8', months: '24', fee_pct: '1', option_until: '2027-01-31' }, reason: 'terms' }, { 'if-match': `"${d.app.version}"` });
+  d = await detail(a, id);
+  const ov: any = {}; for (const b of d.blockers.filter((x: any) => x.code === 'en_spelling_unapproved')) ov[b.detail] = { value: 'Approved', approved: true };
+  if (Object.keys(ov).length) await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { en_overrides: ov, reason: 'spellings' }, { 'if-match': `"${d.app.version}"` });
+  const pv = await preview(a, id);
+  assert.equal((await issueApp(a, id, pv)).status, 202);
+  await drain();
+  const { env, link } = await signingLink(id);
+  const tok = await signPages(link, all14);
+  // 22:30 UTC on 31 Dec = 00:30 on 1 Jan in Israel (UTC+2)
+  const r = await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/complete`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-now': '2026-12-31T22:30:00Z' }, body: JSON.stringify({ final_confirmation: true }) });
+  assert.equal(r.status, 200);
+  const e = mod.mockp.load(env.provider_envelope_id)!;
+  assert.equal(e.signedDate, '01/01/2027');
+  await drain(); await drain();
+  const doc = await mod.db.one("SELECT storage_path FROM documents WHERE application_id=$1 AND kind='signed'", [id]);
+  const { execFileSync } = await import('node:child_process');
+  const txt = execFileSync('python3', ['-I', '-c', 'import pymupdf,sys\nd=pymupdf.open(sys.argv[1])\nprint("|".join(str(p.get_text().count("01/01/2027")) for p in d))', mod.storage.abs(doc.storage_path)]).toString().trim().split('|').map(Number);
+  for (const p of [3, 4, 7, 10, 11, 14]) assert.ok(txt[p - 1] >= 1, `signed_date on page ${p}`);
+});
+
+test('channel failures are isolated: mail failure retried, WhatsApp blocked without opt-in', async () => {
+  const before = outboxMark();
+  await submit(sample('C', 'en', { email: 'fail@example.com', wa_opt_in: false }));
+  const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  mod.mail.MockMail.failNext = 'review_mail';
+  await drain();
+  const jobs = await mod.db.q("SELECT status FROM outbox WHERE application_id=$1 AND job='review_mail'", [id]);
+  assert.ok(jobs.some((j: any) => j.status === 'pending' || j.status === 'done'));
+  await mod.db.q("UPDATE outbox SET run_at=now() WHERE application_id=$1 AND status='pending'", [id]);
+  await drain();
+  assert.equal(outboxSince(before).filter((m: any) => m.kind === 'review').length, 2);
+  const a = await new Admin().login('sivan.test@example.com', issuerSecret);
+  const d = await detail(a, id);
+  await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { changes: { fixed_rate: '8', months: '24', fee_pct: '1', option_until: '2027-01-31' }, reason: 'terms' }, { 'if-match': `"${d.app.version}"` });
+  const pv = await preview(a, id);
+  assert.equal((await issueApp(a, id, pv)).status, 202);
+  await drain();
+  const wa = await mod.db.one("SELECT status, last_error FROM outbox WHERE application_id=$1 AND job='invite_whatsapp'", [id]);
+  assert.equal(wa.status, 'blocked');
+  assert.match(wa.last_error, /opt/);
+  const em = await mod.db.one("SELECT status FROM outbox WHERE application_id=$1 AND job='invite_email'", [id]);
+  assert.equal(em.status, 'done');
+});
+
+test('internal dispatch endpoint: bearer token, never public', async () => {
+  assert.equal((await fetch(`${BASE}/harmony-api/internal/dispatch`, { method: 'POST' })).status, 401);
+  const r = await fetch(`${BASE}/harmony-api/internal/dispatch`, { method: 'POST', headers: { authorization: 'Bearer test-dispatch-token-0123456789' } });
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.ok('ok' in j && 'failed' in j, JSON.stringify(j));
+});

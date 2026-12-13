@@ -1,0 +1,15 @@
+// Apply SQL migrations in order (idempotent).
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from '../src/config.ts';
+import { pool } from '../src/lib/db.ts';
+const dir = path.join(ROOT, 'migrations');
+await pool.query('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
+for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  const name = f.replace(/\.sql$/, '');
+  const done = await pool.query('SELECT 1 FROM schema_migrations WHERE name=$1', [name]);
+  if (done.rowCount) { console.log('skip', name); continue; }
+  await pool.query(fs.readFileSync(path.join(dir, f), 'utf8'));
+  console.log('applied', name);
+}
+await pool.end();

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5f5f7">
+<title>HARMONY · טופס הצטרפות</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="demo" class="demo" hidden></div>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <img src="assets/harmony-logo.png" alt="HARMONY Trust Fund" width="103" height="22">
+      <span class="sep" aria-hidden="true"></span>
+      <img src="assets/sivaninvest-logo.png" alt="SivanInvest Group" width="132" height="22">
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="he" aria-pressed="true">עב</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <div class="progress" id="progress" hidden>
+    <div class="progress-meta"><span id="pstep"></span><strong id="ptitle"></strong></div>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+  </div>
+</header>
+
+<main id="main">
+  <noscript><p>JavaScript is required for this secure form. / נדרש JavaScript להפעלת הטופס המאובטח.</p></noscript>
+  <div id="app" aria-live="polite"></div>
+</main>
+
+<footer>
+  <div class="foot">
+    <div class="logos"><img src="assets/harmony-logo.png" alt="" width="84" height="18"><img src="assets/sivaninvest-logo.png" alt="" width="108" height="18"></div>
+    <div id="disclaimer"></div>
+  </div>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
