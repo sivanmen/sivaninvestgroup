@@ -62,3 +62,12 @@ npm run verify       # מבנה ה־PDF והמיפוי (218 שדות)
 npm test             # מחזור חיים מלא מול ספק דמה (מסד נתונים harmony_test)
 npm run typecheck
 ```
+
+## סביבת בדיקות ב־Railway (staging)
+
+- פרויקט נפרד `harmony-onboarding-staging` (לא נוגע בפרויקט "Harmony - investments system").
+- כתובת: `https://harmony-staging.up.railway.app/harmony-application/` · ניהול: `/harmony-admin/`.
+- נבנה מ־`harmony/Dockerfile`, ענף `claude/ecstatic-lovelace-uar6mk`; כל push מפעיל פריסה מחדש.
+- `scripts/railway-start.sh` פועל רק כש־`ALLOW_MOCK_PROVIDER=1` ו־`NODE_ENV` אינו production. מפתחות ההצפנה נוצרים פעם אחת בכונן הפרטי `/data` ולא נשמרים במשתנים, ב־Git או בלוגים.
+- כל הערוצים במצב דמו. בממשק הניהול, בטבלת המשלוחים, הכפתור "הצגת ההודעה (דמו)" מציג את המייל או הודעת ה־WhatsApp שהיו נשלחים, כולל קישור החתימה של הלקוח.
+- עצירה מיידית: Railway → השירות harmony → Remove deployment, או מחיקת הפרויקט כולו.
