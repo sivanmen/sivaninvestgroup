@@ -10,7 +10,7 @@
 | [docs/TEST-REPORT.md](docs/TEST-REPORT.md) | תוצאות בדיקות |
 | [docs/Form.md](docs/Form.md) | 13 שלבי הטופס ושדותיהם |
 | [docs/samples/](docs/samples/) | תצוגות מייל ומסמך לדוגמה — נתוני דמה בלבד |
-| [n8n/Harmony-n8n.json](n8n/Harmony-n8n.json) | workflow יחיד: dispatch כל דקה (inactive) |
+| [n8n/Harmony-n8n.json](n8n/Harmony-n8n.json) | חלופה לא בשימוש (לא מיובאת). המערכת רצה רק על JetServer עם מתזמן מקומי |
 
 ```bash
 npm ci && pip install -r requirements.txt

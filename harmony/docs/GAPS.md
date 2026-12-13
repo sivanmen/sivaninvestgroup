@@ -43,7 +43,7 @@
 
 | חיבור | תוצאה |
 |-------|-------|
-| n8n (n8n-production-986a.up.railway.app) | מחובר. נמצאו credential רשמי של WhatsApp ו־credential של Resend. ה־workflow של HARMONY יובא כלא פעיל (id ‏uuyDjXs32dXYGciU), וכל סוגי הצמתים זוהו. |
+| n8n | לא בשימוש. לפי החלטת סיוון המערכת רצה רק על JetServer. ה־workflow שיובא לבדיקה נמחק ב־13.12.2026, והתזמון מקומי (בתוך התהליך + cron). ה־workflows הקיימים של סיוון ב־n8n לא שונו. |
 | Resend | הדומיין sivaninvestgroup.com **מאומת** (eu-west-1). לא נשלח מייל. |
 | WhatsApp Cloud API | **טוקן פג** (05/07/2026). מספר השולח לא אומת. |
 | PowerDoc | **401**. חסר AccountToken. |
