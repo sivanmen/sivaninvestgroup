@@ -486,6 +486,11 @@ for (const b of document.querySelectorAll('.lang button')) b.addEventListener('c
     $('#app').textContent = 'The form is temporarily unavailable. / הטופס אינו זמין כרגע.';
     return;
   }
+  if (S.staging) {   // staging only: every message is mocked; warn testers not to enter real data
+    const b = document.createElement('div'); b.className = 'staging-banner'; b.setAttribute('role', 'note');
+    b.textContent = 'סביבת בדיקות · אין להזין פרטים אמיתיים · לא נשלחות הודעות  —  Staging · do not enter real data · no messages are sent';
+    document.body.prepend(b);
+  }
   if (st.step === 'done') st.step = -1;
   if (typeof st.step === 'number' && st.step > 0) st.step = -1;   // after a reload start from the welcome screen (file must be re-attached)
   render();

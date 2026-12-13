@@ -2,7 +2,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cfg, settings } from '../config.ts';
+import { cfg, settings, PRIVATE_DIR, ROOT } from '../config.ts';
 import { one, q, audit, pool } from '../lib/db.ts';
 import { decrypt, randomToken, tokenHash, verifyPassword, verifyTotp, safeEqual } from '../lib/crypto.ts';
 import { FIELDS, STEPS, ENUMS, COUNTRIES, ADMIN_EDITABLE, formatValue, MAPPING } from '../lib/mapping.ts';
@@ -37,7 +37,7 @@ export default async function adminRoutes(app: FastifyInstance) {
       if (!u || !verifyPassword(String(password || ''), u.password_hash)) { await audit(pool, null, 'anon', 'login_failed', { email: String(email || '').slice(0, 80) }, req.ip); throw new HttpError(401, 'bad_credentials'); }
       const tok = randomToken(32), csrf = randomToken(18);
       await q(`INSERT INTO sessions(token_hash, user_id, csrf, ip, expires_at) VALUES ($1,$2,$3,$4, now() + interval '8 hours')`, [tokenHash(tok), u.id, csrf, req.ip]);
-      reply.setCookie(COOKIE, tok, { path: '/harmony-api/', httpOnly: true, sameSite: 'strict', secure: cfg.production, maxAge: 8 * 3600 });
+      reply.setCookie(COOKIE, tok, { path: '/harmony-api/', httpOnly: true, sameSite: 'strict', secure: cfg.production || cfg.publicBase.startsWith('https:'), maxAge: 8 * 3600 });
       return { csrf, mfa_required: true, mfa_enabled: u.mfa_enabled };
     } catch (e) { return sendError(reply, e); }
   });
@@ -50,7 +50,7 @@ export default async function adminRoutes(app: FastifyInstance) {
       if (!verifyTotp(decrypt(user.totp_secret_enc).secret, String(req.body?.code || ''))) throw new HttpError(401, 'bad_code');
       await q('UPDATE sessions SET mfa_ok=true WHERE token_hash=$1', [session.token_hash]);
       await audit(pool, null, user.id, 'login', {}, req.ip);
-      return { ok: true, user: { email: user.email, name: user.display_name, role: user.role, can_issue: user.can_issue } };
+      return { ok: true, user: { email: user.email, name: user.display_name, role: user.role, can_issue: user.can_issue, staging: cfg.allowMock && !cfg.production } };
     } catch (e) { return sendError(reply, e); }
   });
 
@@ -62,7 +62,7 @@ export default async function adminRoutes(app: FastifyInstance) {
   });
 
   app.get('/harmony-api/admin/me', async (req, reply) => {
-    try { const { user } = await auth(req); return { email: user.email, name: user.display_name, role: user.role, can_issue: user.can_issue }; } catch (e) { return sendError(reply, e); }
+    try { const { user } = await auth(req); return { email: user.email, name: user.display_name, role: user.role, can_issue: user.can_issue, staging: cfg.allowMock && !cfg.production }; } catch (e) { return sendError(reply, e); }
   });
 
   app.get('/harmony-api/admin/schema', async (req, reply) => {
@@ -211,6 +211,42 @@ export default async function adminRoutes(app: FastifyInstance) {
       reply.header('content-type', doc.mime).header('content-disposition', `inline; filename="${doc.kind}-${doc.id.slice(0, 8)}.${doc.mime.split('/')[1]}"`)
         .header('cache-control', 'no-store').header('x-content-type-options', 'nosniff').header('content-security-policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
       return reply.send(readFile(doc.storage_path));
+    } catch (e) { return sendError(reply, e); }
+  });
+
+  // STAGING ONLY: view what the MOCK mail/WhatsApp adapters "sent" (nothing left the server). Disabled in production.
+  app.get('/harmony-api/admin/applications/:id/mock-message/:jobId', async (req: any, reply) => {
+    try {
+      if (!cfg.allowMock || cfg.production) throw new HttpError(404, 'not_found');
+      const { user } = await auth(req);
+      const j = await one('SELECT provider_ref, job FROM outbox WHERE id=$1 AND application_id=$2', [+req.params.jobId || 0, req.params.id]);
+      const ref = String(j?.provider_ref || '');
+      if (!/^mock-(mail|wa)-\d+-[A-Za-z0-9_-]+$/.test(ref)) throw new HttpError(404, 'not_found');
+      const dir = path.join(PRIVATE_DIR, 'outbox-mock');
+      const meta = JSON.parse(fs.readFileSync(path.join(dir, ref + '.json'), 'utf8'));
+      const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+      let html: string;
+      if (ref.startsWith('mock-mail-')) {
+        html = fs.readFileSync(path.join(dir, ref + '.html'), 'utf8');
+        for (const a of meta.attachments || []) {
+          if (!a.cid) continue;
+          const f = path.join(ROOT, 'mail', 'build', path.basename(a.filename));
+          if (fs.existsSync(f)) html = html.split('cid:' + a.cid).join(`data:${a.contentType || 'image/png'};base64,${fs.readFileSync(f).toString('base64')}`);
+        }
+        const files = (meta.attachments || []).filter((a: any) => !a.cid).map((a: any) => a.filename).join(', ');
+        html = `<div dir="rtl" style="font:13px/1.6 system-ui,sans-serif;background:#fff7e0;border-bottom:1px solid #e5d29a;padding:10px 16px">`
+          + `<b>סביבת בדיקות · מייל דמו (לא נשלח בפועל)</b><br>אל: ${esc(meta.to.join(', '))}${meta.cc?.length ? ` · העתק: ${esc(meta.cc.join(', '))}` : ''}<br>נושא: ${esc(meta.subject)}${files ? `<br>קבצים מצורפים: ${esc(files)}` : ''}</div>` + html;
+      } else {
+        const link = cfg.publicBase + '/harmony-application/' + String(meta.button_url_suffix || '');
+        html = `<!doctype html><meta charset="utf-8"><body dir="rtl" style="font:15px/1.6 system-ui,sans-serif;background:#e5ddd5;margin:0;padding:24px">`
+          + `<div style="background:#fff7e0;padding:10px 14px;border-radius:8px;margin-bottom:16px"><b>סביבת בדיקות · הודעת WhatsApp דמו (לא נשלחה בפועל)</b><br>אל: ${esc(meta.to)} · תבנית: ${esc(meta.template?.name || meta.template)}</div>`
+          + `<div style="background:#fff;max-width:360px;border-radius:10px;padding:14px;box-shadow:0 1px 2px #0002">שלום ${esc(meta.params?.[0])},<br>המסמך שלך מוכן לעיון ולחתימה.`
+          + `<hr style="border:0;border-top:1px solid #eee"><a style="display:block;text-align:center;color:#128c7e;font-weight:600;text-decoration:none" href="${esc(link)}">${/(^|[_-])en($|[_-])/.test(String(meta.template?.language || meta.template?.lang || meta.template?.name || '')) ? 'Review and sign' : 'לעיון ולחתימה'}</a></div></body>`;
+      }
+      await audit(pool, req.params.id, user.id, 'mock_message_viewed', { job: j.job });
+      reply.header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-store').header('x-content-type-options', 'nosniff')
+        .header('content-security-policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation");
+      return reply.send(html);
     } catch (e) { return sendError(reply, e); }
   });
 

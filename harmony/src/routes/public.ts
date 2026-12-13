@@ -40,7 +40,7 @@ async function deliverCode(channel: 'email' | 'phone', target: string, lang: 'he
 export default async function publicRoutes(app: FastifyInstance) {
   app.get('/harmony-api/form-schema', async (req, reply) => {
     reply.header('cache-control', 'public, max-age=300');
-    return formSchema();
+    return { ...formSchema(), staging: cfg.allowMock && !cfg.production };
   });
 
   // ---- contact verification -------------------------------------------------------------

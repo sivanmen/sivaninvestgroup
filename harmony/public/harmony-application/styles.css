@@ -150,3 +150,6 @@ footer { border-top: 1px solid var(--line-2); background: #fff; }
 .foot p { margin: 0 0 8px; }
 .foot .rule { height: 1px; background: linear-gradient(90deg, var(--gold), transparent); margin: 14px 0; }
 [dir="rtl"] .foot .rule { background: linear-gradient(270deg, var(--gold), transparent); }
+
+/* staging-only notice (shown when the server runs with mock adapters) */
+.staging-banner { background: #fff4d6; color: #6b4e00; border-bottom: 1px solid #ecd9a0; font-size: 13px; text-align: center; padding: 8px 16px; line-height: 1.5; }

@@ -60,6 +60,11 @@ async function route() {
     me = r.body;
   }
   if (!schema) schema = (await api('GET', '/schema')).body;
+  if (me.staging && !document.querySelector('.staging-banner')) {   // staging only: mock adapters
+    const b = document.createElement('div'); b.className = 'staging-banner'; b.setAttribute('role', 'note');
+    b.textContent = 'סביבת בדיקות · כל ההודעות והחתימות הן דמו ולא נשלחות בפועל · אין להזין פרטים אמיתיים';
+    document.body.prepend(b);
+  }
   whoBar();
   const m = /^#\/applications\/([0-9a-f-]{36})(?:\/documents\/([0-9a-f-]{36}))?/.exec(hash);
   if (m && m[2]) { location.href = `${API}/applications/${m[1]}/documents/${m[2]}`; return; }
@@ -310,7 +315,8 @@ function signTab(body) {
   body.append(h('div', { class: 'card group' }, h('h3', { text: 'תור משלוחים ומשימות' }), h('table', {}, h('thead', {}, h('tr', {}, ...['משימה', 'נמען', 'סטטוס', 'ניסיונות', 'שגיאה אחרונה', 'עודכן', ''].map((t) => h('th', { text: t })))),
     h('tbody', {}, ...D.jobs.map((j) => h('tr', {}, h('td', { text: JOB[j.job] || j.job }), h('td', { class: 'mono', text: j.recipient_id }), h('td', {}, pill(JOBST, j.status)), h('td', { text: j.attempts }),
       h('td', { class: 'small', dir: 'ltr', text: j.last_error || '' }), h('td', { class: 'muted small', text: fmtDate(j.updated_at) }),
-      h('td', {}, ['blocked', 'dead', 'unknown', 'failed'].includes(j.status) && me.role !== 'viewer' ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => retry(j.id) }, 'ניסיון חוזר') : null)))))));
+      h('td', {}, ['blocked', 'dead', 'unknown', 'failed'].includes(j.status) && me.role !== 'viewer' ? h('button', { class: 'btn btn-small', type: 'button', onclick: () => retry(j.id) }, 'ניסיון חוזר') : null,
+        me.staging && /^mock-(mail|wa)-/.test(j.provider_ref || '') ? h('a', { class: 'btn btn-small', href: `${API}/applications/${D.app.id}/mock-message/${j.id}`, target: '_blank', rel: 'noopener', text: 'הצגת ההודעה (דמו)' }) : null)))))));
 }
 async function resend(channel) { const r = await api('POST', `/applications/${D.app.id}/resend`, { channel }); toast(r.ok ? 'נוסף לתור המשלוחים' : errMsg(r.body)); detailView(D.app.id, true); }
 async function retry(id) { const r = await api('POST', `/jobs/${id}/retry`, {}); toast(r.ok ? 'הוחזר לתור' : errMsg(r.body)); detailView(D.app.id, true); }
