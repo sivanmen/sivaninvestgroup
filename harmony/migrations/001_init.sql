@@ -147,7 +147,7 @@ CREATE TABLE outbox (
   application_id TEXT NOT NULL REFERENCES applications(id),
   revision       integer NOT NULL,
   job            text NOT NULL CHECK (job IN ('review_mail','render_and_issue','invite_email','invite_whatsapp',
-                                              'verify_and_archive','signed_admin_mail','client_thanks','reconcile')),
+                                              'verify_and_archive','signed_admin_mail','client_thanks','reconcile','client_receipt')),
   channel        text NOT NULL,
   recipient_id   text NOT NULL,
   dedupe_key     text NOT NULL UNIQUE,     -- application+revision+job+channel+recipient_id

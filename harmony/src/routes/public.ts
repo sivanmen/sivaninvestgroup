@@ -37,6 +37,10 @@ async function deliverCode(channel: 'email' | 'phone', target: string, lang: 'he
   throw new HttpError(503, 'phone_channel_unavailable');
 }
 
+/** Gateway OTP channel: WhatsApp only when live and the number was verified; otherwise the client's own email. */
+function otpChannel(appRow: any): 'phone' | 'email' { return appRow.phone_verified_at && whatsappAdapter().live ? 'phone' : 'email'; }
+function maskEmail(e: string) { const [u, d] = String(e || '').split('@'); return u && d ? `${u.slice(0, 2)}${'•'.repeat(Math.max(1, u.length - 2))}@${d}` : ''; }
+
 export default async function publicRoutes(app: FastifyInstance) {
   app.get('/harmony-api/form-schema', async (req, reply) => {
     reply.header('cache-control', 'public, max-age=300');
@@ -113,7 +117,8 @@ export default async function publicRoutes(app: FastifyInstance) {
       const appRow = await loadApp(l.application_id);
       const data = await currentData(appRow);
       reply.header('cache-control', 'no-store');
-      return { purpose: l.purpose, lang: data.client_language, phone_hint: maskPhone(data.mobile), phone_verified: !!appRow.phone_verified_at };
+      const ch = otpChannel(appRow);
+      return { purpose: l.purpose, lang: data.client_language, channel: ch, phone_hint: ch === 'phone' ? maskPhone(data.mobile) : maskEmail(data.email), phone_verified: true };
     } catch (e) { return sendError(reply, e); }
   });
 
@@ -122,12 +127,13 @@ export default async function publicRoutes(app: FastifyInstance) {
       rateLimit(req, 'gw-otp', 5, 10 * 60000);
       const l = await linkFor(req.params.token);
       const appRow = await loadApp(l.application_id);
-      if (!appRow.phone_verified_at) throw new HttpError(409, 'phone_not_verified');
       const data = await currentData(appRow);
       const code = otpCode();
       await q('UPDATE secure_links SET otp_hash=$2, otp_expires_at=now() + make_interval(mins => $3), otp_attempts=0 WHERE id=$1', [l.id, tokenHash(code), settings.links.otp_ttl_minutes]);
-      const mock = await deliverCode('phone', data.mobile, data.client_language, code);  // never to the CC'd mailbox
-      await audit(pool, l.application_id, 'client', 'gateway_otp_sent', { purpose: l.purpose }, req.ip);
+      // to the client's own mobile (live WhatsApp + verified number) or the client's own email; never to the CC'd mailbox
+      const ch = otpChannel(appRow);
+      const mock = await deliverCode(ch, ch === 'phone' ? data.mobile : data.email, data.client_language, code);
+      await audit(pool, l.application_id, 'client', 'gateway_otp_sent', { purpose: l.purpose, channel: ch }, req.ip);
       return { sent: true, ...(mock && !cfg.production ? { demo_code: code } : {}) };
     } catch (e) { return sendError(reply, e); }
   });
@@ -140,6 +146,10 @@ export default async function publicRoutes(app: FastifyInstance) {
       await q('UPDATE secure_links SET otp_attempts=otp_attempts+1 WHERE id=$1', [l.id]);
       if (!safeEqual(tokenHash(String(req.body?.code || '').trim()), l.otp_hash)) throw new HttpError(422, 'code_invalid');
       await q('UPDATE secure_links SET verified_at=now(), otp_hash=NULL WHERE id=$1', [l.id]);
+      // possession of the code proves the channel it was sent to
+      const vApp = await loadApp(l.application_id);
+      if (otpChannel(vApp) === 'phone') await q('UPDATE applications SET phone_verified_at=COALESCE(phone_verified_at, now()) WHERE id=$1', [vApp.id]);
+      else await q('UPDATE applications SET email_verified_at=COALESCE(email_verified_at, now()) WHERE id=$1', [vApp.id]);
       await audit(pool, l.application_id, 'client', 'gateway_verified', { purpose: l.purpose }, req.ip);
       reply.header('cache-control', 'no-store');
       if (l.purpose === 'sign') {

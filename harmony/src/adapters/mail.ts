@@ -1,6 +1,10 @@
 // Mail adapters. "mock" writes .eml-like JSON + HTML to private/outbox-mock (nothing leaves the server).
 // "resend" uses the documented Resend REST API (domain sivaninvestgroup.com is verified there).
+// "sendmail" hands the message to the hosting server's own mail system (JetServer / exim): nothing external.
+//   Outside production, live sending is limited to settings.mail.live_allowlist; any other recipient makes the
+//   whole message fall back to the mock outbox, so test runs can never reach a real client.
 import fs from 'node:fs';
+import nodemailer from 'nodemailer';
 import path from 'node:path';
 import { PRIVATE_DIR, cfg, settings } from '../config.ts';
 import { randomToken } from '../lib/crypto.ts';
@@ -50,6 +54,28 @@ export class ResendMail implements MailAdapter {
   }
 }
 
+export class SendmailMail implements MailAdapter {
+  name = 'sendmail'; live = true;
+  static transport: any = null;
+  allowed(m: Mail) {
+    if (cfg.production) return true;
+    const allow = new Set((settings.mail.live_allowlist || []).map((x: string) => x.toLowerCase()));
+    return [...m.to, ...(m.cc || [])].every((r) => allow.has(String(r).toLowerCase()));
+  }
+  async send(m: Mail): Promise<SendResult> {
+    if (!this.allowed(m)) return new MockMail().send(m);   // staging guard: not on the allowlist -> stays on the server
+    SendmailMail.transport ||= nodemailer.createTransport({ sendmail: true, newline: 'unix', path: settings.mail.sendmail_path || '/usr/sbin/sendmail' });
+    const info = await SendmailMail.transport.sendMail({
+      from: settings.mail.from, to: m.to, cc: m.cc, replyTo: settings.mail.reply_to, subject: m.subject, html: m.html, text: m.text,
+      attachments: (m.attachments || []).map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType, ...(a.cid ? { cid: a.cid } : {}) })),
+      headers: { 'X-HARMONY-Flow': m.tag.replace(/[^a-zA-Z0-9_-]/g, '_') },
+    });
+    return { providerId: 'smtp:' + String(info.messageId || '').replace(/[<>]/g, '').slice(0, 120), mode: 'live' };
+  }
+}
+
 export function mailAdapter(): MailAdapter {
-  return settings.mail.provider === 'resend' ? new ResendMail() : new MockMail();
+  if (settings.mail.provider === 'resend') return new ResendMail();
+  if (settings.mail.provider === 'sendmail') return new SendmailMail();
+  return new MockMail();
 }

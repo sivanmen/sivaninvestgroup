@@ -22,7 +22,7 @@ const STATUS = {
   awaiting_signature: ['ממתינה לחתימה', 'info'], partial: ['חתימה חלקית', 'warn'], signed_verified: ['נחתמה ואומתה', 'ok'], archived: ['הושלמה ונשמרה', 'ok'],
   failed: ['נכשלה', 'bad'], declined: ['הלקוח סירב', 'bad'], expired: ['פג תוקף', 'bad'], revoked: ['בוטלה', 'bad'],
 };
-const JOB = { review_mail: 'מייל בדיקה פנימי', render_and_issue: 'הפקה ושליחה לספק', invite_email: 'הזמנה במייל', invite_whatsapp: 'הזמנה ב־WhatsApp',
+const JOB = { review_mail: 'מייל בדיקה פנימי', client_receipt: 'אישור קבלה ללקוח', render_and_issue: 'הפקה ושליחה לספק', invite_email: 'הזמנה במייל', invite_whatsapp: 'הזמנה ב־WhatsApp',
   verify_and_archive: 'אימות ושמירה', signed_admin_mail: 'מייל חתום לסיוון', client_thanks: 'מייל תודה ללקוח', reconcile: 'התאמה תקופתית' };
 const JOBST = { pending: ['ממתין', 'info'], running: ['רץ', 'info'], done: ['בוצע', 'ok'], blocked: ['חסום', 'warn'], unknown: ['תוצאה לא ידועה', 'warn'], dead: ['נכשל סופית', 'bad'], cancelled: ['בוטל', ''], failed: ['נכשל', 'bad'] };
 const BLOCKER = {
@@ -62,7 +62,7 @@ async function route() {
   if (!schema) schema = (await api('GET', '/schema')).body;
   if (me.staging && !document.querySelector('.staging-banner')) {   // staging only: mock adapters
     const b = document.createElement('div'); b.className = 'staging-banner'; b.setAttribute('role', 'note');
-    b.textContent = 'סביבת בדיקות · כל ההודעות והחתימות הן דמו ולא נשלחות בפועל · אין להזין פרטים אמיתיים';
+    b.textContent = 'סביבת בדיקות · מיילים נשלחים בפועל רק לכתובות המורשות (סיוון / support), כל השאר והחתימה הם דמו · אין להזין פרטים אמיתיים';
     document.body.prepend(b);
   }
   whoBar();
@@ -207,7 +207,9 @@ function dataTab(body) {
   }
   // passport + history
   const pass = D.documents.filter((d) => d.kind === 'passport');
+  if (!pass.length) pass.none = true;
   body.append(h('div', { class: 'card group' }, h('h3', { text: 'דרכון והיסטוריית שינויים' }),
+    pass.none ? h('p', { class: 'muted small', text: 'לא צורף צילום דרכון (לא חובה).' }) : null,
     h('p', {}, ...pass.map((d) => h('a', { href: `${API}/applications/${D.app.id}/documents/${d.id}`, target: '_blank', rel: 'noopener', text: `צפייה בצילום הדרכון (${d.mime}, ${(d.size_bytes / 1024).toFixed(0)}KB)` }))),
     D.history.length ? h('ul', { class: 'hist' }, ...D.history.map((x) => h('li', {}, `ר${x.rev} · ${fmtDate(x.at)} · ${x.keys.map(labelOf).join(', ')} · סיבה: ${x.reason}`))) : h('p', { class: 'muted small', text: 'אין שינויים מאז ההגשה.' })));
   body.append(h('div', { class: 'sticky-save', id: 'savebar' }));
@@ -221,7 +223,19 @@ function renderSaveBar() {
   bar.replaceChildren(h('div', { class: 'row' }, h('span', { class: 'muted', text: n ? `${n} שינויים שלא נשמרו` : 'אין שינויים' }), h('span', { class: 'spacer' }),
     n && canEdit ? reason : null,
     h('button', { class: 'btn btn-ghost', type: 'button', disabled: !n, onclick: () => detailView(D.app.id, true) }, 'ביטול'),
-    h('button', { class: 'btn btn-primary', type: 'button', disabled: !n || !canEdit, onclick: () => save($('#reason')?.value || '') }, 'שמירת טיוטה')));
+    h('button', { class: n ? 'btn btn-ghost' : 'btn btn-ghost', type: 'button', disabled: !n || !canEdit, onclick: () => save($('#reason')?.value || '') }, 'שמירה'),
+    me.can_issue ? h('button', { class: 'btn btn-primary', type: 'button', id: 'savesend', disabled: !canEdit, onclick: () => saveAndSend($('#reason')?.value || '') }, n ? 'שמירה ושליחה לחתימה' : 'שליחה לחתימה') : null));
+}
+/** Save (if anything changed), build the 14-page preview, and open the issue confirmation (PowerDoc / configured provider). */
+async function saveAndSend(reason) {
+  const n = Object.keys(edits).length + Object.keys(enEdits).length;
+  if (n && !(await save(reason))) return;
+  tab = 'preview'; renderDetail();
+  await runPreview();
+  if (!pv) return;
+  if (pv.already_issued) { toast('כבר קיימת גרסה פעילה שנשלחה לחתימה'); return; }
+  if (pv.blockers.length) { toast('יש פרטים שצריך להשלים לפני שליחה לחתימה. הם מסומנים למעלה.'); return; }
+  issueDialog();
 }
 async function save(reason) {
   const body = { changes: edits, reason };
@@ -229,10 +243,11 @@ async function save(reason) {
   const r = await api('PATCH', `/applications/${D.app.id}`, body, { 'if-match': `"${D.app.version}"` });
   if (!r.ok) {
     if (r.body.errors) { fieldErr = Object.fromEntries(Object.entries(r.body.errors).map(([k, v]) => [k, v])); renderDetail(); }
-    toast(errMsg(r.body)); return;
+    toast(errMsg(r.body)); return false;
   }
   toast(r.body.changed.length ? `נשמר · גרסה ${r.body.version}` : 'לא היו שינויים');
   await detailView(D.app.id, true);
+  return true;
 }
 
 // ---- preview + issue ---------------------------------------------------------------------------

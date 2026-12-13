@@ -7,14 +7,14 @@ import os from 'node:os';
 import { cfg, settings } from '../config.ts';
 import { pool, q, one, tx, audit } from '../lib/db.ts';
 import { decrypt, encrypt, randomToken, sha256, tokenHash } from '../lib/crypto.ts';
-import { ENUMS, reviewRows } from '../lib/mapping.ts';
+import { ENUMS, reviewRows, formatValue } from '../lib/mapping.ts';
 import { claim, complete, enqueue, fail, withSchedulerLock, Blocked, UnknownResult } from './queue.ts';
 import { mailAdapter } from '../adapters/mail.ts';
 import { whatsappAdapter, waPreconditions, WaBlocked } from '../adapters/whatsapp.ts';
 import { signatureAdapter } from '../adapters/index.ts';
 import { ProviderUnknownResult, type ProviderEvent } from '../adapters/signature.ts';
 import { assetPaths, readFile, runPython, writeOnce, STORE, abs } from '../lib/storage.ts';
-import { reviewMail, inviteMail, thanksMail, signedAdminMail } from '../lib/mailer.ts';
+import { reviewMail, inviteMail, thanksMail, signedAdminMail, receiptMail } from '../lib/mailer.ts';
 import { revisionData } from '../lib/apps.ts';
 
 const OWNER = `${os.hostname()}:${process.pid}`;
@@ -101,7 +101,7 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
     const env = await liveEnvelope(job);
     try { waPreconditions(app.wa_opt_in, data.client_language); }
     catch (e: any) { if (e instanceof WaBlocked) throw new Blocked('whatsapp:' + e.code); throw e; }
-    if (!app.phone_verified_at) throw new Blocked('whatsapp:phone_unverified');
+    // the number was typed by the client with WhatsApp consent; the link itself still requires an OTP at the gateway
     const wa = whatsappAdapter();
     if (wa.live) { try { await wa.check(); } catch (e: any) { throw new Blocked('whatsapp:' + (e.code || e.message)); } }
     const token = await newSecureLink(app.id, env.id, 'sign', settings.links.sign_ttl_hours, { channel: 'whatsapp' });
@@ -167,6 +167,16 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
     const r = await mailAdapter().send(m);
     await maybeArchive(app.id, job.revision);
     return r.providerId;
+  },
+
+  async client_receipt(job) {
+    const { app, data } = await appAndData(job);
+    const lang = data.client_language === 'en' ? 'en' : 'he';
+    const tr = ENUMS.track[data.track] || {};
+    const m = receiptMail({ lang, firstName: data.first_name, receipt: app.id.slice(0, 8).toUpperCase(), project: formatValue('project', data.project, lang),
+      track: `${data.track} · ${String(tr['name_' + lang] || '').split(' · ')[0]}`, amount: formatValue('amount', data.amount, lang),
+      submittedIL: new Date(data._submitted_at_utc || app.created_at).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' }), to: data.email, key: job.dedupe_key });
+    return (await mailAdapter().send(m)).providerId;
   },
 
   async client_thanks(job) {

@@ -153,3 +153,9 @@ footer { border-top: 1px solid var(--line-2); background: #fff; }
 
 /* staging-only notice (shown when the server runs with mock adapters) */
 .staging-banner { background: #fff4d6; color: #6b4e00; border-bottom: 1px solid #ecd9a0; font-size: 13px; text-align: center; padding: 8px 16px; line-height: 1.5; }
+
+/* fixed value (single project) and document/signature info on the last step */
+.fixed-value { padding: 14px 16px; border: 1px solid var(--line, #e3e3e3); border-radius: 14px; background: var(--soft, #f6f6f4); font-weight: 600; }
+.docinfo dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 6px 0 10px; }
+.docinfo dt { color: var(--muted, #6b6b6b); }
+.docinfo dd { margin: 0; font-weight: 600; }

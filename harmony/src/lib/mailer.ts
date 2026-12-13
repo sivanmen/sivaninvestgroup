@@ -95,6 +95,27 @@ export function thanksMail(o: { lang: 'he' | 'en'; firstName: string; gatewayPat
     preheader: he ? 'קיבלנו את הטופס החתום שלך' : 'We received your signed form', bodyHtml: body, portrait: 'portrait_thanks', to: [o.to], text, tag: 'client_thanks', key: o.key });
 }
 
+/** To the client right after submission: confirmation + non-sensitive summary (no ID, passport or bank details). */
+export function receiptMail(o: { lang: 'he' | 'en'; firstName: string; receipt: string; project: string; track: string; amount: string; submittedIL: string; to: string; key: string }) {
+  const he = o.lang === 'he';
+  const row = (k: string, v: string) => `<tr><td style="padding:6px 0;color:#666;width:42%;">${esc(k)}</td><td style="padding:6px 0;"><bdi>${esc(v)}</bdi></td></tr>`;
+  const table = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;margin:4px 0 16px;border-top:1px solid #E7DFC9;border-bottom:1px solid #E7DFC9;">
+    ${he ? row('מספר אסמכתה', o.receipt) + row('פרויקט', o.project) + row('מסלול', o.track) + row('סכום', o.amount) + row('תאריך הגשה', o.submittedIL)
+         : row('Reference', o.receipt) + row('Project', o.project) + row('Track', o.track) + row('Amount', o.amount) + row('Submitted', o.submittedIL)}</table>`;
+  const body = he
+    ? p(`שלום ${esc(o.firstName)},`) + p('קיבלנו את טופס ההצטרפות שלך ל־HARMONY. תודה.') + table +
+      p('הצוות שלנו יבדוק את הפרטים. לאחר הבדיקה והאישור יישלח אליך קישור מאובטח לחתימה דיגיטלית על מסמך ההצטרפות.') +
+      p('<span style="font-size:12px;color:#777;">הגשת הטופס אינה מהווה הסכם, קבלת כספים או תחילת השקעה. מטעמי אבטחה, פרטי הזיהוי והבנק אינם נשלחים במייל.</span>')
+    : p(`Hello ${esc(o.firstName)},`) + p('We have received your HARMONY application form. Thank you.') + table +
+      p('Our team will review your details. After review and approval you will receive a secure link to sign the application digitally.') +
+      p('<span style="font-size:12px;color:#777;">Submitting the form is not an agreement, a receipt of funds or the start of an investment. For security, ID and bank details are not sent by email.</span>');
+  const text = he
+    ? `שלום ${o.firstName},\nקיבלנו את טופס ההצטרפות שלך ל־HARMONY.\nאסמכתה: ${o.receipt}\nפרויקט: ${o.project}\nמסלול: ${o.track}\nסכום: ${o.amount}\nתאריך הגשה: ${o.submittedIL}\n\nלאחר בדיקה ואישור יישלח אליך קישור מאובטח לחתימה.\n\nבברכה אישית,\nסיוון מנחם`
+    : `Hello ${o.firstName},\nWe have received your HARMONY application.\nReference: ${o.receipt}\nProject: ${o.project}\nTrack: ${o.track}\nAmount: ${o.amount}\nSubmitted: ${o.submittedIL}\n\nAfter review and approval you will receive a secure signing link.\n\nWith personal regards,\nSivan Menahem`;
+  return compose({ lang: o.lang, subject: he ? `קיבלנו את הטופס שלך · ${o.receipt} | HARMONY` : `We received your form · ${o.receipt} | HARMONY`, title: he ? 'הטופס התקבל' : 'Form received',
+    preheader: he ? 'טופס ההצטרפות התקבל ונמצא בבדיקה' : 'Your application was received and is under review', bodyHtml: body, portrait: 'portrait_thanks', to: [o.to], text, tag: 'client_receipt', key: o.key });
+}
+
 /** Sivan only: signed original attached (or explicit blocker + secure link fallback). No personal images. */
 export function signedAdminMail(o: { appId: string; clientName: string; pdf?: { name: string; content: Buffer }; sha256: string; fallbackPath?: string; to: string[]; key: string }) {
   const admin = safeUrl(`/harmony-admin/#/applications/${o.appId}`);

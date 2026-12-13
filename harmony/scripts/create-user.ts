@@ -6,7 +6,9 @@ import { encrypt, hashPassword, newTotpSecret } from '../src/lib/crypto.ts';
 const [email, name, role] = process.argv.slice(2);
 const canIssue = process.argv.includes('--can-issue');
 const pw = process.env.NEW_USER_PASSWORD || '';
-if (!email || !name || !['viewer', 'editor', 'issuer'].includes(role) || pw.length < 12) {
+// --owner-chosen-password: the owner explicitly chose a shorter password (min 8); TOTP MFA stays mandatory.
+const minLen = process.argv.includes('--owner-chosen-password') ? 8 : 12;
+if (!email || !name || !['viewer', 'editor', 'issuer'].includes(role) || pw.length < minLen) {
   console.error('usage: NEW_USER_PASSWORD=... node scripts/create-user.ts <email> <name> <viewer|editor|issuer> [--can-issue]  (password >= 12 chars)'); process.exit(2);
 }
 if (canIssue && role !== 'issuer') { console.error('--can-issue requires role issuer'); process.exit(2); }

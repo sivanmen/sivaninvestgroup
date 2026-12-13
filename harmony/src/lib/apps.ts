@@ -43,7 +43,6 @@ export async function submitApplication(input: any, passport: { buf: Buffer; mim
   const data = sanitizeClientData(input);
   if (!['he', 'en'].includes(data.client_language)) data.client_language = 'he';
   const errors = validateData({ ...data, passport_file: passport ? 'pending' : '' }, 'submit');
-  if (!passport) errors.passport_file = 'required';
   if (Object.keys(errors).length) throw new HttpError(422, 'validation', { errors });
   if (!idemKey || !/^[A-Za-z0-9_-]{16,80}$/.test(idemKey)) throw new HttpError(400, 'idempotency_key_required');
 
@@ -59,12 +58,17 @@ export async function submitApplication(input: any, passport: { buf: Buffer; mim
       [data.track, data.client_language, CONTENT_VERSION, !!data.wa_opt_in, emailOk, phoneOk, idemKey]);
     if (!ins.rows.length) { const e = await c.query('SELECT id FROM applications WHERE submit_idempotency_key=$1', [idemKey]); return { id: e.rows[0].id, duplicate: true }; }
     const id = ins.rows[0].id;
-    const doc = writeOnce(`${id}/passport-${randomToken(8)}.${passport!.mime === 'application/pdf' ? 'pdf' : passport!.mime === 'image/png' ? 'png' : 'jpg'}`, passport!.buf);
-    const d = await c.query(`INSERT INTO documents(application_id, revision, kind, storage_path, sha256, size_bytes, mime) VALUES ($1,1,'passport',$2,$3,$4,$5) RETURNING id`,
-      [id, doc.path, doc.sha256, doc.size, passport!.mime]);
-    const full = { ...data, passport_file: d.rows[0].id, _submitted_at_utc: new Date().toISOString(), _consents: { decl_accuracy: data.decl_accuracy, decl_understanding: data.decl_understanding, decl_privacy: data.decl_privacy, decl_esign: data.decl_esign, wa_opt_in: !!data.wa_opt_in, at_utc: new Date().toISOString(), content_version: CONTENT_VERSION } };
+    let passportId = '';
+    if (passport) {   // optional upload
+      const doc = writeOnce(`${id}/passport-${randomToken(8)}.${passport.mime === 'application/pdf' ? 'pdf' : passport.mime === 'image/png' ? 'png' : 'jpg'}`, passport.buf);
+      const d = await c.query(`INSERT INTO documents(application_id, revision, kind, storage_path, sha256, size_bytes, mime) VALUES ($1,1,'passport',$2,$3,$4,$5) RETURNING id`,
+        [id, doc.path, doc.sha256, doc.size, passport.mime]);
+      passportId = d.rows[0].id;
+    }
+    const full = { ...data, passport_file: passportId, _submitted_at_utc: new Date().toISOString(), _consents: { decl_accuracy: data.decl_accuracy, decl_understanding: data.decl_understanding, decl_privacy: data.decl_privacy, decl_esign: data.decl_esign, wa_opt_in: !!data.wa_opt_in, at_utc: new Date().toISOString(), content_version: CONTENT_VERSION } };
     await c.query(`INSERT INTO revisions(application_id, rev, source, data_enc, data_hash, created_by) VALUES ($1,1,'client',$2,$3,'client')`, [id, encrypt(full), dataHash(full)]);
     for (const r of settings.recipients.internal_review) await enqueue(c, { app: id, rev: 1, job: 'review_mail', channel: 'email', recipient: r });
+    await enqueue(c, { app: id, rev: 1, job: 'client_receipt', channel: 'email', recipient: 'client' });   // "we received your form" to the client only
     await audit(c, id, 'client', 'submitted', { content_version: CONTENT_VERSION, email_verified: emailOk, phone_verified: phoneOk }, ip);
     return { id, duplicate: false };
   });

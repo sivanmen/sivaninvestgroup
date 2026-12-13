@@ -3,7 +3,7 @@
 import { pool, q, audit } from '../lib/db.ts';
 import { settings } from '../config.ts';
 
-export type JobName = 'review_mail' | 'render_and_issue' | 'invite_email' | 'invite_whatsapp' | 'verify_and_archive' | 'signed_admin_mail' | 'client_thanks' | 'reconcile';
+export type JobName = 'review_mail' | 'client_receipt' | 'render_and_issue' | 'invite_email' | 'invite_whatsapp' | 'verify_and_archive' | 'signed_admin_mail' | 'client_thanks' | 'reconcile';
 type Exec = { query: (t: string, p?: any[]) => Promise<any> };
 
 export function dedupeKey(app: string, rev: number, job: string, channel: string, recipient: string) {

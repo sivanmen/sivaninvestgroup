@@ -23,7 +23,7 @@ const T = {
   he: {
     title: 'HARMONY · טופס הצטרפות', eyebrow: 'HARMONY Trust Fund', h1: 'טופס הצטרפות דיגיטלי',
     lede: 'כ־10 דקות, 13 שלבים קצרים. אפשר לחזור לכל שלב לפני השליחה. בסיום נבדוק את הפרטים ונשלח אליך את המסמך לחתימה.',
-    need: 'כדאי שיהיו לידך', needs: ['דרכון בתוקף (צילום או PDF)', 'פרטי חשבון הבנק להחזר', 'מספרי זיהוי של המוטבים, אם יש'],
+    need: 'כדאי שיהיו לידך', needs: ['פרטי הדרכון (אפשר לצרף צילום, לא חובה)', 'פרטי חשבון הבנק להחזר', 'מספרי זיהוי של המוטבים, אם יש'],
     start: 'התחלה', resume: 'המשך מהמקום שעצרת', restart: 'התחלה מחדש',
     stepOf: (i, n) => `שלב ${i} מתוך ${n}`, next: 'המשך', back: 'חזרה', submit: 'שליחה לבדיקה', sending: 'שולח…',
     optional: 'אופציונלי', choose: 'בחירה…', none: 'ללא', yes: 'כן', no: 'לא',
@@ -34,6 +34,9 @@ const T = {
     addCountry: 'הוספת אזרחות', fileTitle: 'גרירת קובץ או לחיצה לבחירה', fileSub: 'PDF, JPG או PNG · עד 8MB · נשמר באופן פרטי ואינו מוטמע במסמך',
     fileReplace: 'החלפת קובץ', ben: (n) => `מוטב ${n}`, total: (t) => `סה״כ חלוקה: ${t}%`, addTax: 'מדינת מס נוספת (אם יש)',
     reviewTitle: 'בדיקה אחרונה', reviewSub: 'עברו על הפרטים. אפשר לערוך כל חלק לפני השליחה.', edit: 'עריכה',
+    docTitle: 'המסמך והחתימה', docProject: 'פרויקט', docDate: 'תאריך הגשה',
+    docSign: 'החתימה: לאחר שנבדוק ונאשר את הפרטים, יישלח אליך קישור מאובטח לחתימה דיגיטלית על מסמך ההצטרפות המלא (14 עמודים). תאריך החתימה ומספר הבקשה ימולאו במסמך אוטומטית.',
+    bankOther: 'שם הבנק',
     declTitle: 'הצהרות',
     decl: {
       decl_accuracy: 'אני מאשר/ת שכל המידע שמסרתי נכון ומלא, ואעדכן על כל שינוי.',
@@ -64,7 +67,7 @@ const T = {
   en: {
     title: 'HARMONY · Application form', eyebrow: 'HARMONY Trust Fund', h1: 'Digital application form',
     lede: 'About 10 minutes, 13 short steps. You can go back to any step before sending. We review your details and then send you the document to sign.',
-    need: 'Have these ready', needs: ['A valid passport (photo or PDF)', 'Bank account details for repayment', 'Beneficiaries’ ID numbers, if any'],
+    need: 'Have these ready', needs: ['Passport details (a photo is optional)', 'Bank account details for repayment', 'Beneficiaries’ ID numbers, if any'],
     start: 'Start', resume: 'Continue where you left off', restart: 'Start over',
     stepOf: (i, n) => `Step ${i} of ${n}`, next: 'Continue', back: 'Back', submit: 'Send for review', sending: 'Sending…',
     optional: 'Optional', choose: 'Choose…', none: 'None', yes: 'Yes', no: 'No',
@@ -75,6 +78,9 @@ const T = {
     addCountry: 'Add citizenship', fileTitle: 'Drop a file or tap to choose', fileSub: 'PDF, JPG or PNG · up to 8MB · stored privately, never embedded in the document',
     fileReplace: 'Replace file', ben: (n) => `Beneficiary ${n}`, total: (t) => `Total allocation: ${t}%`, addTax: 'Additional tax jurisdiction (if any)',
     reviewTitle: 'Final check', reviewSub: 'Review your details. You can edit any section before sending.', edit: 'Edit',
+    docTitle: 'Document and signature', docProject: 'Project', docDate: 'Submission date',
+    docSign: 'Signature: once we review and approve your details, you will receive a secure link to sign the full application document (14 pages) digitally. The signing date and application number are filled in automatically.',
+    bankOther: 'Bank name',
     declTitle: 'Declarations',
     decl: {
       decl_accuracy: 'I confirm that all the information I provided is true and complete, and I will report any change.',
@@ -118,7 +124,7 @@ function load() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch 
 function save() { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch { /* storage full or disabled */ } }
 
 // ---- helpers -------------------------------------------------------------------------------------
-const label = (k) => S.fields[k]?.labels?.[st.lang] || k;
+const label = (k) => (k === 'bank_name' && st.data.bank_choice === 'other' ? t().bankOther : S.fields[k]?.labels?.[st.lang] || k);
 const enumOpts = (fmt) => S.enums[fmt === 'enum:gender_short' ? 'gender' : fmt.slice(5)] || {};  // full words in the form; the PDF uses the short form
 const optText = (o) => (typeof o === 'object' ? o[st.lang] || o.en : String(o));
 function countryList() {
@@ -132,6 +138,8 @@ function visible(k) {
   if (!d) return false;
   if (k === 'tax_2_country') return true;                  // optional add-on
   if (k === 'beneficiary_count') return st.data.nominate === 'yes';
+  if (k === 'bank_choice') return st.data.bank_country === 'IL';
+  if (k === 'bank_name') return st.data.bank_country !== 'IL' || st.data.bank_choice === 'other';
   return applies(d, st.data);
 }
 function stepFields(step) { const f = {}; for (const k of step.keys) if (S.fields[k]) f[k] = S.fields[k]; return f; }
@@ -142,11 +150,6 @@ function stepErrors(i) {
   const { errors: e } = validate(stepFields(step), data, 'submit', ctx);
   const out = {};
   for (const [k, v] of Object.entries(e)) if (step.keys.includes(k) || (k === 'total_share' && step.id === 'beneficiaries')) out[k] = v;
-  if (step.id === 'passport' && !file) out.passport_file = 'required';
-  if (step.id === 'contact') {
-    if (!isEmpty(st.data.email) && !out.email && st.proofs.email?.target !== st.data.email) out.email = 'verify';
-    if (!isEmpty(st.data.mobile) && !out.mobile && st.proofs.phone?.target !== st.data.mobile && !st.phoneUnavailable) out.mobile = 'verify';
-  }
   return out;
 }
 const errText = (code) => (code === 'verify' ? t().mustVerify : t().e[code] || code);
@@ -205,8 +208,16 @@ function done() {
     h('p', {}, h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { sessionStorage.removeItem(KEY); st = { lang: st.lang, data: {}, step: -1, idem: newKey(), proofs: {} }; file = null; render(); } }, t().newForm)));
 }
 
+/** Pre-filled values (the client can change them) and the tax ID taken from the ID number. */
+function applyDefaults(step) {
+  for (const k of step.keys) if (S.defaults && k in S.defaults && st.data[k] === undefined) st.data[k] = S.defaults[k];
+  if (step.id === 'tax' && st.data.tax_1_country === 'IL' && isEmpty(st.data.tax_1_tin) && !isEmpty(st.data.id_number) && !st.tinTouched) st.data.tax_1_tin = st.data.id_number;
+  save();
+}
+
 function stepView(i) {
   const step = S.steps[i];
+  applyDefaults(step);
   const body = h('div', { class: 'grid' });
   const card = h('div', { class: 'card step' + (direction < 0 ? ' back' : '') },
     h('h2', { text: step[st.lang] }), h('p', { class: 'sub', text: t().stepOf(i + 1, S.steps.length) }));
@@ -248,12 +259,12 @@ function input(k, type = 'text', extra = {}) {
     'aria-invalid': errors[k] ? 'true' : null, 'aria-describedby': [t().hint[k] ? `f-${k}-h` : '', errors[k] ? `f-${k}-e` : ''].join(' ').trim() || null,
     maxlength: 120, spellcheck: 'false',
     oninput: (ev) => { let v = ev.target.value; if (fmt === 'latin_upper' || fmt === 'iban' || fmt === 'bic') { v = v.toUpperCase(); ev.target.value = v; } set(k, v); },
-    onchange: (ev) => { if (fmt === 'phone') { const v = ev.target.value.replace(/[\s\-()]/g, ''); ev.target.value = v; set(k, v); } if (k === 'tax_1_tin' || k === 'tax_2_tin') softRender(); },
+    onchange: (ev) => { if (fmt === 'phone') { const v = ev.target.value.replace(/[\s\-()]/g, ''); ev.target.value = v; set(k, v); } if (k === 'tax_1_tin') st.tinTouched = true; if (k === 'tax_1_tin' || k === 'tax_2_tin') softRender(); },
   });
 }
 
 function select(k, opts, { emptyLabel } = {}) {
-  return h('select', { id: 'f-' + k, name: k, 'aria-invalid': errors[k] ? 'true' : null, onchange: (ev) => { set(k, ev.target.value); softRender(); } },
+  return h('select', { id: 'f-' + k, name: k, 'aria-invalid': errors[k] ? 'true' : null, onchange: (ev) => { set(k, ev.target.value); if (k === 'bank_country' && ev.target.value !== 'IL') { set('bank_choice', ''); } softRender(); } },
     h('option', { value: '', text: emptyLabel || t().choose }),
     ...opts.map(([v, txt]) => h('option', { value: v, selected: st.data[k] === v, text: txt })));
 }
@@ -273,7 +284,9 @@ function field(k) {
   const d = S.fields[k];
   const f = d.format;
   if (k === 'passport_file') return passportField();
-  if (k === 'email' || k === 'mobile') return contactField(k);
+  if (k === 'email') return wrap(k, input(k, 'email', { autocomplete: 'email' }), { full: true });
+  if (k === 'mobile') return wrap(k, input(k, 'tel', { autocomplete: 'tel' }), { full: true });
+  if (k === 'bank_choice') return bankChoiceField();
   if (f === 'date') return wrap(k, input(k, 'date'));
   if (f === 'yesno') return wrap(k, segmented(k, [['yes', t().yes], ['no', t().no]]), { full: true });
   if (f.startsWith('enum:')) {
@@ -298,41 +311,21 @@ function countriesField(k) {
   return wrap(k, h('div', {}, sel, chips), { full: true });
 }
 
-function contactField(k) {
-  const channel = k === 'email' ? 'email' : 'phone';
-  const proof = st.proofs[channel];
-  const ok = proof && proof.target === st.data[k];
-  const pending = st.pending?.[channel];
-  const box = h('div', {});
-  const inp = input(k, k === 'email' ? 'email' : 'tel', { autocomplete: k === 'email' ? 'email' : 'tel' });
-  inp.addEventListener('input', () => { const b = box.querySelector('.vbtn'); if (b) b.disabled = false; });
-  box.append(h('div', { class: 'inline' }, inp,
-    ok ? h('span', { class: 'verified', text: t().verified }) : h('button', { class: 'btn btn-small vbtn', type: 'button', onclick: () => startVerify(channel, k) }, pending ? t().verifyAgain : t().verify)));
-  if (!ok && pending && pending.target === st.data[k]) {
-    const code = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, class: 'ltr', dir: 'ltr', placeholder: '••••••', 'aria-label': t().codeLabel, id: 'code-' + channel });
-    box.append(h('div', { class: 'hint', text: channel === 'email' ? t().codeSentEmail : t().codeSentPhone }),
-      pending.demo ? h('div', { class: 'alert alert-info', text: t().demoCode(pending.demo) }) : null,
-      h('div', { class: 'inline' }, code, h('button', { class: 'btn btn-small', type: 'button', onclick: () => confirmVerify(channel, k, code.value) }, t().confirm)));
-  }
-  if (channel === 'phone' && st.phoneUnavailable && !ok) box.append(h('div', { class: 'hint', text: t().phoneUnavailable }));
-  return wrap(k, box, { full: true });
-}
-
-async function startVerify(channel, k) {
-  const v = st.data[k] || '';
-  const r = await api('/contact/start', { channel, target: v, lang: st.lang });
-  if (r.ok) { st.pending = { ...(st.pending || {}), [channel]: { id: r.body.id, target: v, demo: r.body.demo_code } }; delete errors[k]; }
-  else if (r.body?.error === 'phone_channel_unavailable') { st.phoneUnavailable = true; delete errors[k]; }
-  else errors[k] = r.status === 429 ? 'rate_limited' : r.body?.error || 'invalid_target';
-  save(); render();
-  $('#code-' + channel)?.focus();
-}
-async function confirmVerify(channel, k, code) {
-  const p = st.pending?.[channel];
-  const r = await api('/contact/confirm', { id: p.id, code: code.trim() });
-  if (r.ok) { st.proofs[channel] = { target: p.target, proof: r.body.proof }; delete st.pending[channel]; delete errors[k]; }
-  else errors[k] = r.body?.error || 'code_invalid';
-  save(); render();
+function bankChoiceField() {
+  const k = 'bank_choice';
+  const banks = Object.entries(S.enums.banks_il || {});
+  const sel = h('select', { id: 'f-' + k, name: k, 'aria-invalid': errors[k] ? 'true' : null, onchange: (ev) => {
+    const v = ev.target.value; set(k, v);
+    const b = S.enums.banks_il[v];
+    if (b && v !== 'other') {
+      set('bank_name', b[st.lang]);
+      if (b.code && (isEmpty(st.data.bank_code) || st.bankCodeAuto)) { set('bank_code', b.code); st.bankCodeAuto = true; }
+    } else if (v === 'other') { set('bank_name', ''); if (st.bankCodeAuto) { set('bank_code', ''); st.bankCodeAuto = false; } }
+    softRender();
+  } },
+    h('option', { value: '', text: t().choose }),
+    ...banks.map(([v, o]) => h('option', { value: v, selected: st.data[k] === v, text: o[st.lang] })));
+  return wrap(k, sel, { full: true });
 }
 
 function passportField() {
@@ -355,7 +348,7 @@ function takeFile(f) {
 function renderTrack(body) {
   const projects = Object.entries(S.enums.projects || {});
   if (projects.length === 1 && !st.data.project) set('project', projects[0][0]);
-  body.append(wrap('project', projects.length === 1 ? h('div', { class: 'sub', text: optText(projects[0][1]) }) : select('project', projects.map(([v, o]) => [v, optText(o)])), { full: true }));
+  body.append(wrap('project', projects.length === 1 ? h('div', { class: 'fixed-value', id: 'f-project', text: optText(projects[0][1]) }) : select('project', projects.map(([v, o]) => [v, optText(o)])), { full: true }));
   const tracks = h('div', { class: 'tracks', role: 'radiogroup', id: 'f-track', 'aria-label': label('track') },
     ...Object.entries(S.enums.track).map(([code, o]) => {
       const [name, sub] = String(o['name_' + st.lang] || '').split(' · ');
@@ -408,6 +401,10 @@ function renderConfirm(body) {
       h('dl', {}, ...rows.flatMap((k) => [h('dt', { text: label(k) }), h('dd', { dir: 'auto', text: k === 'passport_file' ? file.name : displayValue(k, st.data[k]) })]))));
   });
   body.append(h('div', { class: 'full' }, h('h3', { text: t().reviewTitle }), h('p', { class: 'sub', text: t().reviewSub })), rev);
+  const today = new Date().toLocaleDateString(st.lang === 'he' ? 'he-IL' : 'en-GB', { timeZone: 'Asia/Jerusalem' });
+  body.append(h('div', { class: 'full docinfo' }, h('h3', { text: t().docTitle }),
+    h('dl', {}, h('dt', { text: t().docProject }), h('dd', { text: displayValue('project', st.data.project) }), h('dt', { text: t().docDate }), h('dd', { text: today })),
+    h('p', { class: 'sub', text: t().docSign })));
   body.append(h('div', { class: 'full' }, h('h3', { text: t().declTitle })));
   for (const k of ['decl_accuracy', 'decl_understanding', 'decl_privacy', 'decl_esign'])
     body.append(h('div', { class: 'f full' + (errors[k] ? ' bad' : ''), 'data-key': k }, checkbox(k, t().decl[k]), errors[k] ? h('div', { class: 'err', role: 'alert', text: errText(errors[k]) }) : null));
@@ -443,10 +440,10 @@ async function submit() {
     if (Object.keys(e).length) { if (i !== st.step) go(i); errors = e; render(true); return; }
   }
   busy = true; render();
-  const payload = { ...cleanData(), client_language: st.lang, email_proof: st.proofs.email?.proof, phone_proof: st.proofs.phone?.proof };
+  const payload = { ...cleanData(), client_language: st.lang };
   const fd = new FormData();
   fd.append('payload', JSON.stringify(payload));
-  fd.append('passport', file, file.name);
+  if (file) fd.append('passport', file, file.name);   // optional
   let r, body = {};
   try { r = await fetch(API + '/applications', { method: 'POST', body: fd, headers: { 'idempotency-key': st.idem }, credentials: 'omit' }); body = await r.json().catch(() => ({})); } catch { r = null; }
   busy = false;
@@ -469,7 +466,7 @@ function cleanData() {
   const out = {};
   for (const [k, v] of Object.entries(st.data)) {
     if (!S.fields[k] || isEmpty(v)) continue;
-    if (k !== 'tax_2_country' && !visible(k) && k !== 'wa_opt_in' && !k.startsWith('decl_')) continue;
+    if (k !== 'tax_2_country' && k !== 'bank_name' && !visible(k) && k !== 'wa_opt_in' && !k.startsWith('decl_')) continue;
     out[k] = v;
   }
   if (out.nominate !== 'yes') { for (const k of Object.keys(out)) if (k.startsWith('beneficiary_')) delete out[k]; }
@@ -488,7 +485,7 @@ for (const b of document.querySelectorAll('.lang button')) b.addEventListener('c
   }
   if (S.staging) {   // staging only: every message is mocked; warn testers not to enter real data
     const b = document.createElement('div'); b.className = 'staging-banner'; b.setAttribute('role', 'note');
-    b.textContent = 'סביבת בדיקות · אין להזין פרטים אמיתיים · לא נשלחות הודעות  —  Staging · do not enter real data · no messages are sent';
+    b.textContent = 'סביבת בדיקות · אין להזין פרטים אמיתיים  —  Staging · do not enter real data';
     document.body.prepend(b);
   }
   if (st.step === 'done') st.step = -1;

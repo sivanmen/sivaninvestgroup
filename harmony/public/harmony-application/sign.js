@@ -1,6 +1,6 @@
 // Protected gateway for links sent by mail/WhatsApp. Opening the page consumes nothing (safe for
 // link scanners). The provider signing link / the signed copy is revealed only after a one-time
-// code sent to the client's verified mobile. The token is read from the URL fragment (#t=...),
+// code sent to the client's own email (or verified mobile when WhatsApp is live). The token is read from the URL fragment (#t=...),
 // which browsers never send to servers or in Referer headers.
 const API = '/harmony-api/gateway/';
 const $ = (s) => document.querySelector(s);
@@ -8,7 +8,7 @@ const token = new URLSearchParams(location.hash.slice(1)).get('t') || '';
 history.replaceState(null, '', location.pathname);   // remove the token from the address bar
 let info = null, lang = 'he', demo = '';
 const T = {
-  he: { sign: 'המסמך שלך מוכן לחתימה', copy: 'העותק החתום שלך', intro: (p) => `לשמירה על פרטיותך נשלח קוד חד־פעמי לנייד ${p}.`, send: 'שליחת קוד', code: 'קוד בן 6 ספרות', go: 'כניסה',
+  he: { sign: 'המסמך שלך מוכן לחתימה', copy: 'העותק החתום שלך', intro: (p, ch) => `לשמירה על פרטיותך נשלח קוד חד־פעמי ${ch === 'email' ? 'למייל' : 'לנייד'} ${p}.`, send: 'שליחת קוד', code: 'קוד בן 6 ספרות', go: 'כניסה',
     demo: (c) => `סביבת בדיקות · קוד הדגמה: ${c}`, expired: 'הקישור אינו בתוקף. לקבלת קישור חדש פנו אלינו.', bad: 'הקוד שגוי. נסו שוב.', codeExp: 'הקוד פג תוקף. בקשו קוד חדש.',
     closed: 'המסמך כבר אינו פתוח לחתימה.', unverified: 'הנייד שלך עדיין לא אומת. צוות SivanInvest ייצור איתך קשר.', rate: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.', err: 'משהו השתבש. נסו שוב.',
     dl: 'ההורדה מתחילה…', foot: 'הקישור אישי ואין להעבירו. SivanInvest לעולם לא תבקש סיסמה או פרטי תשלום בהודעה.' },
@@ -30,7 +30,7 @@ async function call(path, body) {
 
 function view(state = {}) {
   const c = el('div', 'card step');
-  c.append(el('p', 'eyebrow', 'HARMONY Trust Fund'), el('h1', '', info.purpose === 'sign' ? t().sign : t().copy), el('p', 'sub', t().intro(info.phone_hint)));
+  c.append(el('p', 'eyebrow', 'HARMONY Trust Fund'), el('h1', '', info.purpose === 'sign' ? t().sign : t().copy), el('p', 'sub', t().intro(info.phone_hint, info.channel)));
   if (state.error) { const a = el('div', 'alert alert-err', state.error); a.setAttribute('role', 'alert'); c.append(a); }
   if (demo) c.append(el('div', 'alert alert-info', t().demo(demo)));
   if (!state.sent) {

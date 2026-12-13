@@ -17,6 +17,9 @@
     "from": "HARMONY · Sivan Invest Group <support@sivaninvestgroup.com>",
     "reply_to": "support@sivaninvestgroup.com",
     "provider": "mock",
+    "_provider_note": "mock | sendmail (the host's local MTA) | resend. Outside production, live sending only reaches live_allowlist; anything else falls back to mock.",
+    "sendmail_path": "/usr/sbin/sendmail",
+    "live_allowlist": ["sivanmen@gmail.com", "support@sivaninvestgroup.com"],
     "attachment_channel_secure": false,
     "cid": { "harmony": "logo.png", "sig": "4-5.png", "sivan": "sivaninvest-logo.png", "portrait_invite": "portrait-2.jpg", "portrait_thanks": "portrait-1.jpg" }
   },

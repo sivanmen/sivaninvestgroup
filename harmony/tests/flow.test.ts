@@ -43,7 +43,11 @@ for (const track of ['A', 'B', 'C', 'D'] as const) for (const lang of ['he', 'en
     await drain();
     const mails = outboxSince(before);
     assert.equal(mails.filter((m: any) => m.kind === 'review').length, 2);
-    assert.equal(mails.filter((m: any) => m.kind !== 'code' && (m.to || []).includes(sample(track, lang).email)).length, 0, 'zero client outputs before approval');
+    // the client gets exactly one receipt (no ID / bank details), and nothing else before approval
+    const toClient = mails.filter((m: any) => m.kind !== 'code' && (m.to || []).includes(sample(track, lang).email));
+    assert.deepEqual(toClient.map((m: any) => m.tag), ['client_receipt'], 'only the receipt before approval');
+    assert.equal((toClient[0].cc || []).length, 0, 'receipt has no cc');
+    assert.ok(!JSON.stringify(toClient[0]).includes(sample(track, lang).id_number), 'receipt carries no ID number');
 
     const a = await new Admin().login('sivan.test@example.com', issuerSecret);
     const d = await detail(a, id);
@@ -157,8 +161,8 @@ test('submission idempotency, validation and leading zeros', async () => {
   const bad = await submit(sample('B', 'en', { iban: 'IL000000', beneficiary_2_share: '40' }));
   assert.equal(bad.status, 422);
   assert.ok(bad.body.errors.iban && bad.body.errors.beneficiary_2_share !== undefined || bad.body.errors.total_share || Object.keys(bad.body.errors).length >= 2, JSON.stringify(bad.body));
-  const noFile = await submit(sample('B', 'en'), { file: null });
-  assert.equal(noFile.status, 422);
+  const noFile = await submit(sample('B', 'en', { email: 'nofile@example.com' }), { file: null });
+  assert.equal(noFile.status, 201, 'passport photo is optional');
   const id = (await mod.db.one("SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1")).id;
   const ad = await new Admin().login('sivan.test@example.com', issuerSecret);
   const d = await detail(ad, id);

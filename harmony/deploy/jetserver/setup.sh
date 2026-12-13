@@ -46,6 +46,20 @@ json.dump(c, open(sys.argv[2], "w"), ensure_ascii=False, indent=1)
 PY
 fi
 
+# 2b) mail settings for an existing Config.json: add the allowlist keys if missing; switch the provider only when
+#     HARMONY_MAIL_PROVIDER is passed to this call (mock | sendmail). Staging still sends only to live_allowlist.
+"$PY311" -I - "$PRIV/Config.json" "${HARMONY_MAIL_PROVIDER:-}" <<'PY'
+import json, sys
+p, prov = sys.argv[1], sys.argv[2]
+c = json.load(open(p)); m = c.setdefault("mail", {})
+m.setdefault("sendmail_path", "/usr/sbin/sendmail")
+m.setdefault("live_allowlist", ["sivanmen@gmail.com", "support@sivaninvestgroup.com"])
+if prov in ("mock", "sendmail"): m["provider"] = prov
+json.dump(c, open(p, "w"), ensure_ascii=False, indent=1)
+print("mail provider:", m.get("provider"), "| allowlist:", len(m["live_allowlist"]), "addresses")
+PY
+chmod 600 "$PRIV/Config.json"
+
 # 3) Python for the PDF renderer (venv outside the web root)
 [ -x "$APP/.venv/bin/python" ] || "$PY311" -m venv "$APP/.venv"
 "$APP/.venv/bin/python" -c "import fitz, bidi, PIL" 2>/dev/null || "$APP/.venv/bin/python" -m pip install -q --disable-pip-version-check -r "$APP/requirements.txt"

@@ -82,5 +82,9 @@ npm run typecheck
 - הסודות לא עוברים במשתני הסביבה של ה־selector, כי שם הם גלויים בממשק. `app.cjs` טוען את `~/harmony-private/.env`.
 - `HARMONY_ENV` גובר על `NODE_ENV`, כי Passenger מגדיר `NODE_ENV=production` גם בהתקנת בדיקות.
 - תזמון: `scheduler: "local"` בתוך התהליך, וגיבוי ב־cron של `scripts/dispatch-once.ts`. נעילת `locks` במסד מונעת ריצה כפולה. ה־workflow ב־n8n נשאר כבוי.
-- כל הערוצים במצב דמו. בממשק הניהול, בטבלת המשלוחים, הכפתור "הצגת ההודעה (דמו)" מציג את המייל או הודעת ה־WhatsApp שהיו נשלחים.
+- מייל: `mail.provider = "sendmail"` (ה־MTA המקומי של השרת). בסביבת הבדיקות נשלח מייל אמיתי **רק** לכתובות ב־`mail.live_allowlist` (sivanmen@gmail.com, support@sivaninvestgroup.com). מייל שיש בו נמען אחר (לקוח) נשמר כדמו ולא יוצא מהשרת. החלפה: `HARMONY_MAIL_PROVIDER=mock|sendmail sh deploy/jetserver/setup.sh`.
+- **דרישת DNS למייל:** Gmail דוחה מיילים לא מאומתים (550 5.7.26). לדומיין sivaninvestgroup.com אין רשומת SPF ואין DKIM ב־Cloudflare, ולכן כל מייל מהשרת ל־Gmail נדחה. ראו GAPS.
+- מנהלים: `scripts/create-user.ts` (סיסמה ו־TOTP ממשתני סביבה בלבד), `scripts/disable-user.ts <email>` (משבית ומנתק, לא מוחק). משתמש הדמו `sivan.demo@example.com` הושבת; המנהל היחיד הוא sivanmen@gmail.com.
+- מיגרציות: `scripts/migrate.ts` רושם כל קובץ ב־`schema_migrations` אחרי שהורץ. `002_client_receipt` בונה מחדש את טבלת `outbox` (SQLite לא יכול לשנות CHECK).
+- ערוצי WhatsApp והחתימה במצב דמו. בממשק הניהול, בטבלת המשלוחים, הכפתור "הצגת ההודעה (דמו)" מציג את המייל או הודעת ה־WhatsApp שהיו נשלחים.
 - עצירה מיידית: cPanel → Setup Node.js App → `harmony-app` → Stop, או מחיקת התיקיות `harmony-application`, `harmony-admin` ו־`harmony-shared`.

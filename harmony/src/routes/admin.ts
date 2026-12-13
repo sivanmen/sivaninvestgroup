@@ -131,7 +131,7 @@ export default async function adminRoutes(app: FastifyInstance) {
         pngs: (pv.pngs || []).map((p: string, i: number) => `/harmony-api/admin/applications/${a.id}/preview/page/${i + 1}?r=${a.current_revision}&h=${pv.preview_hash.slice(0, 8)}`),
         confirm: { recipient: d.email, phone: d.mobile, project: formatValue('project', d.project, 'he'), amount: formatValue('amount', d.amount, 'he'), track: `${d.track} · ${ENUMS.track[d.track]?.name_he}`,
           terms: ['fixed_rate', 'months', 'fee_pct', 'option_until', 'property_id', 'purchase_price', 'seller'].filter((k) => d[k]).map((k) => `${FIELDS[k].labels.he}: ${formatValue(k, d[k], 'he')}`),
-          corrections: (await q('SELECT changed_keys, reason FROM revisions WHERE application_id=$1 AND rev>1 ORDER BY rev', [a.id])).map((r: any) => `${r.changed_keys.join(', ')} · ${r.reason}`),
+          corrections: (await q('SELECT changed_keys, reason FROM revisions WHERE application_id=$1 AND rev>1 ORDER BY rev', [a.id])).map((r: any) => `${r.changed_keys.map((k: string) => k === '_en_overrides' ? 'איות באנגלית' : (FIELDS[k]?.labels.he || k)).join(', ')} · ${r.reason}`),
           wa_opt_in: a.wa_opt_in },
       };
     } catch (e) { return sendError(reply, e); }

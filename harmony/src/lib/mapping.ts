@@ -8,11 +8,43 @@ import { sha256 } from './crypto.ts';
 const read = (p: string) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'));
 export const MAPPING = read('spec/Harmony-Mapping.json');
 export const FIELDS: Record<string, any> = MAPPING.fields;
+
+/** Israeli banks (incl. digital) for the bank dropdown. code = bank code as used by Israeli banks (blank when not certain). */
+export const BANKS_IL: Record<string, { he: string; en: string; code: string }> = {
+  leumi: { he: 'בנק לאומי', en: 'Bank Leumi', code: '10' },
+  hapoalim: { he: 'בנק הפועלים', en: 'Bank Hapoalim', code: '12' },
+  discount: { he: 'בנק דיסקונט', en: 'Israel Discount Bank', code: '11' },
+  mizrahi: { he: 'בנק מזרחי טפחות', en: 'Mizrahi Tefahot Bank', code: '20' },
+  fibi: { he: 'הבנק הבינלאומי הראשון', en: 'First International Bank of Israel', code: '31' },
+  mercantile: { he: 'בנק מרכנתיל דיסקונט', en: 'Mercantile Discount Bank', code: '17' },
+  jerusalem: { he: 'בנק ירושלים', en: 'Bank of Jerusalem', code: '54' },
+  massad: { he: 'בנק מסד', en: 'Bank Massad', code: '46' },
+  yahav: { he: 'בנק יהב', en: 'Bank Yahav', code: '04' },
+  otsar: { he: 'בנק אוצר החייל', en: 'Bank Otsar Ha-Hayal', code: '14' },
+  pagi: { he: 'בנק פאגי', en: 'Bank PAGI', code: '52' },
+  union: { he: 'בנק איגוד', en: 'Union Bank of Israel', code: '13' },
+  onezero: { he: 'וואן זירו (ONE ZERO) · בנק דיגיטלי', en: 'ONE ZERO Digital Bank', code: '18' },
+  esh: { he: 'בנק אש ישראל · בנק דיגיטלי', en: 'Esh Bank of Israel (digital)', code: '' },
+  postal: { he: 'בנק הדואר', en: 'Israel Postal Bank', code: '09' },
+  citibank: { he: 'סיטיבנק', en: 'Citibank', code: '22' },
+  hsbc: { he: 'HSBC', en: 'HSBC', code: '23' },
+  other: { he: 'אחר (כתיבה חופשית)', en: 'Other (type the name)', code: '' },
+};
+// bank_choice: client picks from BANKS_IL; bank_name keeps the PDF value (per language when a known bank is chosen)
+FIELDS.bank_choice = { format: 'enum:banks_il', labels: { he: 'בנק', en: 'Bank' }, phase: 'never', source: 'client', process_only: true, targets: [] };
+// passport upload is optional (Sivan, 13.12.2026): never required at submit or issue
+if (FIELDS.passport_file) FIELDS.passport_file.phase = 'never';
+
+/** Values pre-filled in the client form (the client can change them). */
+export const FORM_DEFAULTS: Record<string, string> = {
+  bank_country: 'IL', us_citizen: 'no', us_tax: 'no', green_card: 'no', us_person: 'no', tax_1_country: 'IL', pep: 'no',
+};
 export const COUNTRIES: Record<string, { he: string; en: string }> = read('spec/countries.json');
 const ENUMS_BASE = read('spec/enums.json');
 export const ENUMS: Record<string, Record<string, any>> = {
   ...ENUMS_BASE,
   projects: Object.fromEntries(settings.projects.map((p: any) => [p.id, { he: p.he, en: p.en }])),
+  banks_il: BANKS_IL,
 };
 export const CONTENT_VERSION = 'harmony-v5:' + MAPPING.template.sha256.slice(0, 12) + ':form-13';
 export const CTX = { enums: ENUMS, countries: COUNTRIES };
@@ -25,7 +57,7 @@ export const STEPS = [
   { id: 'contact', he: 'פרטי קשר', en: 'Contact details', keys: ['email', 'mobile', 'wa_opt_in'] },
   { id: 'address', he: 'כתובת מגורים', en: 'Residential address', keys: ['street', 'entrance', 'floor', 'flat', 'city', 'postal_code', 'country'] },
   { id: 'passport', he: 'דרכון', en: 'Passport', keys: ['passport_first', 'passport_last', 'passport_number', 'passport_country', 'passport_issue', 'passport_expiry', 'passport_file'] },
-  { id: 'bank', he: 'חשבון בנק להחזר', en: 'Bank account for repayment', keys: ['account_holder', 'bank_name', 'bank_country', 'bank_code', 'branch', 'account_number', 'iban', 'bic'] },
+  { id: 'bank', he: 'חשבון בנק להחזר', en: 'Bank account for repayment', keys: ['account_holder', 'bank_country', 'bank_choice', 'bank_name', 'bank_code', 'branch', 'account_number', 'iban', 'bic'] },
   { id: 'deal', he: 'פרטי עסקה (אופציונלי)', en: 'Deal details (optional)', keys: ['property_id', 'purchase_price', 'seller', 'client_notes'] },
   { id: 'fatca', he: 'הצהרת מס · ארה״ב', en: 'Tax status · United States', keys: ['us_citizen', 'us_tax', 'green_card', 'us_person'] },
   { id: 'tax', he: 'תושבויות מס', en: 'Tax residencies', keys: ['tax_1_country', 'tax_1_tin', 'tax_1_reason', 'tax_2_country', 'tax_2_tin', 'tax_2_reason'] },
@@ -46,7 +78,7 @@ export function formSchema() {
     fields[k] = { format: d.format, labels: d.labels, phase: CLIENT_OPTIONAL_ADMIN_KEYS.has(k) ? 'never' : d.phase, when: d.when, source: CLIENT_OPTIONAL_ADMIN_KEYS.has(k) ? 'client' : d.source, process_only: !!d.process_only };
   }
   fields.client_language = FIELDS.client_language;
-  return { content_version: CONTENT_VERSION, steps: STEPS, fields, enums: ENUMS, countries: COUNTRIES };
+  return { content_version: CONTENT_VERSION, steps: STEPS, fields, enums: ENUMS, countries: COUNTRIES, defaults: FORM_DEFAULTS };
 }
 
 /** Server-side validation for a phase. Submit uses the client view (admin fields are never mandatory at submit). */
@@ -123,6 +155,7 @@ export function buildRendered(data: any, opts: { enOverrides?: Record<string, { 
       else if (key in eff) {
         const ov = lang === 'en' ? opts.enOverrides?.[key] : undefined;
         val = ov && ov.approved && ov.value ? ov.value : formatValue(key, eff[key], lang);
+        if (key === 'bank_name' && BANKS_IL[eff.bank_choice] && eff.bank_choice !== 'other') val = BANKS_IL[eff.bank_choice][lang];
       }
       out[t.name] = val;
     }
@@ -140,7 +173,7 @@ export function reviewRows(data: any) {
   const eff = effective(FIELDS, data);
   const rows: { key: string; label: string; value: string }[] = [];
   for (const s of STEPS) for (const k of s.keys) {
-    if (k === 'passport_file') { rows.push({ key: k, label: FIELDS[k].labels.he, value: data.passport_file ? 'הועלה (מסמך פרטי, צפייה בממשק בלבד)' : '—' }); continue; }
+    if (k === 'passport_file') { rows.push({ key: k, label: FIELDS[k].labels.he, value: data.passport_file ? 'הועלה (מסמך פרטי, צפייה בממשק בלבד)' : 'לא הועלה (לא חובה)' }); continue; }
     if (!(k in eff)) continue;
     const def = FIELDS[k];
     let value = def.process_only ? (eff[k] === true ? 'כן' : eff[k] === false ? 'לא' : String(eff[k] ?? '')) : formatValue(k, eff[k], 'he');
@@ -156,9 +189,6 @@ export function readiness(app: any, data: any, extra: { assetsReal: boolean; enO
   const blockers: { code: string; detail?: string }[] = [];
   const errs = validateData(data, 'issue');
   for (const [k, code] of Object.entries(errs)) blockers.push({ code: 'field', detail: `${k}:${code}` });
-  if (!app.email_verified_at) blockers.push({ code: 'email_unverified' });
-  if (!app.phone_verified_at) blockers.push({ code: 'phone_unverified' });
-  if (!data.passport_file) blockers.push({ code: 'passport_missing' });
   if (!settings.officer.role_approved) blockers.push({ code: 'officer_role_not_approved' });
   if (!extra.assetsReal) blockers.push({ code: 'signing_assets_demo' });
   if (extra.pendingReconfirm) blockers.push({ code: 'declaration_change_needs_client_reconfirm' });
@@ -167,6 +197,7 @@ export function readiness(app: any, data: any, extra: { assetsReal: boolean; enO
   const eff = effective(FIELDS, data);
   for (const k of Object.keys(FIELDS)) {
     if (FIELDS[k].format !== 'text' || !/[\u0590-\u05FF]/.test(String(eff[k] ?? ''))) continue;
+    if (k === 'bank_name' && BANKS_IL[eff.bank_choice] && eff.bank_choice !== 'other') continue;   // both languages come from the bank list
     if (!ov[k] || !ov[k].approved || !String(ov[k].value || '').trim()) blockers.push({ code: 'en_spelling_unapproved', detail: k });
   }
   if (app.manual_review) blockers.push({ code: 'manual_review', detail: app.manual_review });

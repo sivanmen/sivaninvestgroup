@@ -10,6 +10,7 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
   const done = await pool.query('SELECT 1 FROM schema_migrations WHERE name=$1', [name]);
   if (done.rowCount) { console.log('skip', name); continue; }
   await pool.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+  await pool.query('INSERT INTO schema_migrations(name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [name]);   // record even if the file did not
   console.log('applied', name);
 }
 await pool.end();
