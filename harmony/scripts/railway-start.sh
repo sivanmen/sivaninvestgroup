@@ -4,6 +4,13 @@
 set -eu
 [ "${ALLOW_MOCK_PROVIDER:-0}" = "1" ] && [ "${NODE_ENV:-}" != "production" ] || { echo "railway-start.sh is staging-only"; exit 1; }
 mkdir -p "$PRIVATE_DIR" && chmod 700 "$PRIVATE_DIR"
+# Keys: generated once on the private volume (never in Git, logs or service variables) unless supplied.
+KEYS="$PRIVATE_DIR/.keys.env"
+if [ ! -f "$KEYS" ]; then
+  ( umask 077; { echo "DATA_KEY=$(head -c 32 /dev/urandom | base64 | tr -d '\n')"; echo "APP_SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"; } > "$KEYS" )
+fi
+[ -n "${DATA_KEY:-}" ] || export DATA_KEY="$(sed -n 's/^DATA_KEY=//p' "$KEYS")"
+[ -n "${APP_SECRET:-}" ] || export APP_SECRET="$(sed -n 's/^APP_SECRET=//p' "$KEYS")"
 if [ ! -f "$PRIVATE_DIR/Config.json" ]; then
   python3 -I - "$PRIVATE_DIR/Config.json" <<'PY'
 import json, os, sys
