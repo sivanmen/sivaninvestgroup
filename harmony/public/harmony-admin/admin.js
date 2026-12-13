@@ -47,6 +47,8 @@ const pill = (map, k) => { const [t, c] = map[k] || [k, '']; return h('span', { 
 const fmtDate = (s) => (s ? new Date(s).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' }) : '');
 const eur = (v) => (v ? '€ ' + Number(v).toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+Object.assign(ERR, { bad_code: 'קוד האימות שגוי או שפג תוקפו. הזינו את הקוד העדכני מהאפליקציה.', owner_only: 'רק מנהל עם הרשאת הפקה יכול לשנות חיבורים.', connection_format: 'הערך שהוזן אינו בפורמט הצפוי לשירות הזה.',
+  bad_value: 'ערך לא תקין.', mock_not_allowed_in_production: 'בסביבת ייצור אסור להשתמש בספק דמו.', unsupported_file: 'יש להעלות קובץ PNG, JPG או WebP.', image_unreadable: 'לא הצלחנו לקרוא את התמונה.', file_too_large: 'הקובץ גדול מדי (עד 6MB).', rate_limited: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' });
 const errMsg = (b) => ERR[b?.error] || b?.error || 'שגיאה';
 
 // ---- routing ------------------------------------------------------------------------------------
@@ -69,10 +71,14 @@ async function route() {
   const m = /^#\/applications\/([0-9a-f-]{36})(?:\/documents\/([0-9a-f-]{36}))?/.exec(hash);
   if (m && m[2]) { location.href = `${API}/applications/${m[1]}/documents/${m[2]}`; return; }
   if (m) return detailView(m[1]);
+  const dm = /^#\/drafts\/([0-9a-f-]{36})/.exec(hash);
+  if (dm) return draftView(dm[1]);
+  if (hash.startsWith('#/connections')) return connectionsView();
   return listView();
 }
 function whoBar() {
   $('#who').replaceChildren(...(me ? [h('span', { text: `${me.name || me.email} · ${me.role === 'issuer' ? 'מאשר/ת' : me.role === 'editor' ? 'עורך/ת' : 'צפייה'}` }),
+    me.can_issue ? h('a', { href: '#/connections', text: 'חיבורים והגדרות' }) : null,
     h('button', { type: 'button', onclick: async () => { await api('POST', '/logout', {}); me = null; sessionStorage.removeItem('h-csrf'); location.hash = '#/login'; } }, 'יציאה')] : []));
 }
 
@@ -110,9 +116,10 @@ function loginView(step = 'pw', error = '') {
 
 // ---- list ---------------------------------------------------------------------------------------
 async function listView() {
-  const r = await api('GET', '/applications');
+  const [r, dr] = await Promise.all([api('GET', '/applications'), api('GET', '/drafts')]);
   if (!r.ok) return;
   const { items, alerts } = r.body;
+  const drafts = dr.ok ? dr.body.items : [];
   const rows = items.map((a) => h('tr', { class: 'click', tabindex: '0', onclick: () => (location.hash = `#/applications/${a.id}`), onkeydown: (e) => e.key === 'Enter' && (location.hash = `#/applications/${a.id}`) },
     h('td', {}, h('b', { dir: 'auto', text: a.name || '—' }), h('div', { class: 'muted small mono', text: a.id.slice(0, 8).toUpperCase() })),
     h('td', { text: a.track }), h('td', { text: eur(a.amount) }), h('td', { text: a.lang === 'he' ? 'עברית' : 'English' }),
@@ -122,7 +129,153 @@ async function listView() {
     h('div', { class: 'row' }, h('h1', { text: 'בקשות הצטרפות' }), h('span', { class: 'spacer' }), h('span', { class: 'muted', text: `${items.length} בקשות` })),
     alerts.dead_or_unknown_jobs ? h('div', { class: 'alert alert-err', text: `${alerts.dead_or_unknown_jobs} משימות שליחה נכשלו או שתוצאתן לא ידועה. בדקו בכרטיס הבקשה.` }) : null,
     h('div', { class: 'card' }, items.length ? h('table', {}, h('thead', {}, h('tr', {}, ...['שם', 'מסלול', 'סכום', 'שפה', 'סטטוס', 'הוגשה', 'עודכנה'].map((t) => h('th', { text: t })))), h('tbody', {}, rows))
-      : h('p', { class: 'muted', text: 'אין עדיין בקשות.' }))));
+      : h('p', { class: 'muted', text: 'אין עדיין בקשות.' })),
+    h('div', { class: 'row mt-section' }, h('h2', { text: 'טפסים שהתחילו ולא נשלחו' }), h('span', { class: 'spacer' }), h('span', { class: 'muted', text: `${drafts.length} טפסים` })),
+    h('p', { class: 'muted small', text: 'הפרטים נשמרים בכל מעבר שלב, גם אם הלקוח לא סיים. טופס שנשלח עובר לרשימת הבקשות למעלה. טיוטה שלא עודכנה 60 יום נמחקת.' }),
+    h('div', { class: 'card' }, drafts.length ? h('table', {}, h('thead', {}, h('tr', {}, ...['שם', 'נייד', 'מייל', 'הגיע עד שלב', 'פרויקט / סכום', 'התחיל', 'עודכן'].map((t) => h('th', { text: t })))),
+      h('tbody', {}, ...drafts.map((d) => h('tr', { class: 'click', tabindex: '0', onclick: () => (location.hash = `#/drafts/${d.id}`), onkeydown: (e) => e.key === 'Enter' && (location.hash = `#/drafts/${d.id}`) },
+        h('td', {}, h('b', { dir: 'auto', text: d.name || '—' })), h('td', { class: 'mono', dir: 'ltr', text: d.mobile }), h('td', { class: 'mono', dir: 'ltr', text: d.email }),
+        h('td', {}, h('span', { class: 'pill info', text: `${d.last_step}/${d.steps_total}` }), ' ', stepTitle(d.last_step_id)),
+        h('td', { text: [d.track, eur(d.amount)].filter(Boolean).join(' · ') }), h('td', { class: 'muted', text: fmtDate(d.created_at) }), h('td', { class: 'muted', text: fmtDate(d.updated_at) })))))
+      : h('p', { class: 'muted', text: 'אין טפסים פתוחים.' }))));
+}
+const stepTitle = (id) => (schema.steps.find((s) => s.id === id) || {}).he || '';
+function showVal(k, v) {
+  const f = schema.fields[k]; if (!f || v === undefined || v === null || v === '') return '—';
+  if (Array.isArray(v)) return v.map((c) => schema.countries[c]?.he || c).join(', ');
+  if (typeof v === 'boolean') return v ? 'כן' : 'לא';
+  if (f.format === 'yesno') return v === 'yes' ? 'כן' : v === 'no' ? 'לא' : v;
+  if (f.format.startsWith('enum:')) { const o = (schema.enums[f.format.slice(5)] || {})[v]; return o ? (o.he || o.name_he || v) : v; }
+  if (f.format === 'country') return schema.countries[v]?.he || v;
+  if (f.format === 'eur') return eur(v);
+  return String(v);
+}
+
+// ---- draft (form started, not submitted) -------------------------------------------------------
+async function draftView(id) {
+  const r = await api('GET', `/drafts/${id}`);
+  if (!r.ok) { toast(errMsg(r.body)); location.hash = '#/'; return; }
+  const d = r.body, v = d.data;
+  const name = [v.first_name, v.last_name].filter(Boolean).join(' ') || v.full_name || '—';
+  const cards = schema.steps.map((s, i) => {
+    const keys = s.keys.filter((k) => schema.fields[k] && v[k] !== undefined && v[k] !== '' && !(Array.isArray(v[k]) && !v[k].length));
+    return h('div', { class: 'card group' }, h('h3', {}, `${i + 1}. ${s.he} `, i < d.last_step ? h('span', { class: 'pill ok', text: 'הושלם' }) : h('span', { class: 'pill', text: 'לא הגיע' })),
+      keys.length ? h('div', { class: 'fields' }, ...keys.map((k) => h('div', { class: 'fld' }, h('label', { text: labelOf(k) }), h('div', { class: 'val', dir: 'auto', text: showVal(k, v[k]) }))))
+        : h('p', { class: 'muted small', text: 'אין נתונים בשלב זה.' }));
+  });
+  $('#app').replaceChildren(h('div', { class: 'step' },
+    h('p', {}, h('a', { href: '#/', text: '→ כל הבקשות' })),
+    h('div', { class: 'row' }, h('h1', { dir: 'auto', text: name }), h('span', { class: 'pill warn', text: d.status === 'open' ? 'טופס לא הושלם' : d.status === 'submitted' ? 'נשלח' : 'נמחק' })),
+    h('p', { class: 'muted', text: `הגיע עד שלב ${d.last_step} מתוך ${d.steps_total} (${stepTitle(d.last_step_id)}) · התחיל ${fmtDate(d.created_at)} · עודכן ${fmtDate(d.updated_at)}${d.captcha_score != null ? ` · ציון reCAPTCHA ${d.captcha_score}` : ''}` }),
+    h('div', { class: 'row' },
+      v.mobile ? h('a', { class: 'btn btn-ghost', href: `tel:${v.mobile}`, text: 'התקשרות' }) : null,
+      v.mobile ? h('a', { class: 'btn btn-ghost', href: `https://wa.me/${String(v.mobile).replace(/\D/g, '')}`, target: '_blank', rel: 'noopener', text: 'WhatsApp' }) : null,
+      v.email ? h('a', { class: 'btn btn-ghost', href: `mailto:${v.email}`, text: 'מייל' }) : null,
+      h('span', { class: 'spacer' }),
+      d.status === 'open' && me.role !== 'viewer' ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => {
+        if (!confirm('למחוק את הטיוטה ואת כל הפרטים שבה?')) return;
+        const x = await api('POST', `/drafts/${id}/discard`, {}); toast(x.ok ? 'הטיוטה נמחקה' : errMsg(x.body)); location.hash = '#/';
+      } }, 'מחיקת טיוטה') : null),
+    ...cards));
+}
+
+// ---- connections & settings (owner only; every change needs a fresh authenticator code) ----------
+// Secret values are write-only: the server never returns them, the page only shows "set / missing".
+const CONN_HELP = {
+  RESEND_API_KEY: 'שליחת מיילים דרך Resend (הדומיין sivaninvestgroup.com כבר מאומת שם). מפתח מתחיל ב־re_. מומלץ מפתח עם הרשאת Full access כדי שהבדיקה תוכל לאמת את הדומיין.',
+  POWERDOC_API_KEY: 'מפתח ה־API מ־PowerDoc (הגדרות ← API).',
+  POWERDOC_ACCOUNT_TOKEN: 'ה־AccountToken של החשבון ב־PowerDoc. בלעדיו PowerDoc מחזירה 401 גם עם מפתח תקין.',
+  WA_ACCESS_TOKEN: 'טוקן קבוע (System User) של WhatsApp Cloud API מ־Meta Business.',
+  WA_PHONE_NUMBER_ID: 'מזהה מספר השולח ב־Meta (Phone number ID, ספרות בלבד). זה אינו מספר הטלפון עצמו.',
+  RECAPTCHA_SECRET: 'המפתח הסודי של reCAPTCHA v3 שתואם למפתח האתר של האתר.',
+};
+async function connectionsView() {
+  const r = await api('GET', '/connections');
+  if (!r.ok) { toast(errMsg(r.body)); location.hash = '#/'; return; }
+  const c = r.body, st = c.settings;
+  const totp = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', pattern: '[0-9]{6}', placeholder: '000000', class: 'mono totp-input', 'aria-label': 'קוד מאפליקציית האימות' });
+  const needCode = () => { const v = totp.value.trim(); if (!/^\d{6}$/.test(v)) { toast('הזינו קוד בן 6 ספרות מאפליקציית האימות'); totp.focus(); return null; } return v; };
+  const after = (x, okMsg) => { if (x.ok) { toast(okMsg); totp.value = ''; connectionsView(); } else toast(errMsg(x.body)); };
+  const setSecretRow = (s) => {
+    const inp = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', dir: 'ltr', class: 'grow', placeholder: s.set ? '•••••••• (מוגדר, הזינו ערך חדש להחלפה)' : 'הדביקו כאן' });
+    return h('div', { class: 'fld' }, h('label', {}, s.label, ' ', s.set ? h('span', { class: 'pill ok', text: s.source === 'admin' ? 'מוגדר (מהממשק)' : 'מוגדר (בשרת)' }) : h('span', { class: 'pill bad', text: 'חסר' })),
+      h('div', { class: 'muted small', text: CONN_HELP[s.name] || '' }),
+      h('div', { class: 'row' }, inp,
+        h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (!code) return; if (!inp.value.trim()) { toast('הזינו ערך'); return; }
+          after(await api('PUT', '/connections/secret', { name: s.name, value: inp.value.trim(), totp: code }), 'נשמר בהצפנה בשרת'); inp.value = ''; } }, 'שמירה'),
+        s.source === 'admin' ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => { const code = needCode(); if (!code) return; if (!confirm('למחוק את הערך?')) return;
+          after(await api('PUT', '/connections/secret', { name: s.name, value: '', totp: code }), 'נמחק'); } }, 'מחיקה') : null));
+  };
+  const sel = (name, value, opts, onSave) => {
+    const el = h('select', { class: 'grow' }, ...opts.map(([v, t]) => h('option', { value: v, ...(v === value ? { selected: true } : {}) }, t)));
+    return h('div', { class: 'row' }, el, h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (!code) return; after(await api('PUT', '/connections/setting', { name, value: onSave ? onSave(el.value) : el.value, totp: code }), 'ההגדרה נשמרה'); } }, 'שמירה'));
+  };
+  const testBtn = (name, label) => { const out = h('div', { class: 'small', role: 'status' });
+    return h('div', {}, h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => { out.textContent = 'בודק…'; const x = await api('POST', '/connections/test', { name });
+      out.replaceChildren(x.ok ? h('span', { class: 'pill ' + (x.body.ok ? 'ok' : 'bad'), text: x.body.ok ? 'תקין' : 'לא תקין' }) : '', ' ', x.ok ? x.body.detail : errMsg(x.body));
+      if (x.ok && x.body.forms?.length) out.append(h('ul', { class: 'small' }, ...x.body.forms.map((f) => h('li', { dir: 'ltr', text: `${f.id} · ${f.name || ''}` })))); } }, label), out); };
+  const byName = Object.fromEntries(c.secrets.map((s) => [s.name, s]));
+  const pd = st.powerdoc;
+  const pdIds = (() => {
+    const a = h('input', { dir: 'ltr', class: 'mono', value: pd.area_template_id || '', placeholder: 'area_template_id' });
+    const f = h('input', { dir: 'ltr', class: 'mono', value: pd.eot_signed_form_id || '', placeholder: 'eot_signed_form_id' });
+    return h('div', { class: 'fields' },
+      h('div', { class: 'fld' }, h('label', { text: 'מזהה תבנית אזורי החתימה (area_template_id)' }), a, h('div', { class: 'muted small', text: 'תבנית שנבנתה ב־PowerDoc על אותו PDF, עם 14 אזורי Signature בשמות he_1_signature…en_7_signature. ממנה נלקחים המיקומים המדויקים.' })),
+      h('div', { class: 'fld' }, h('label', { text: 'מזהה טופס EOT (eot_signed_form_id, לא חובה)' }), f),
+      h('div', {}, h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (!code) return;
+        after(await api('PUT', '/connections/setting', { name: 'powerdoc', value: { area_template_id: a.value.trim(), eot_signed_form_id: f.value.trim() }, totp: code }), 'נשמר'); } }, 'שמירת מזהים')));
+  })();
+  const assetCard = (kind, title) => {
+    const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+    const img = c.assets[kind] ? h('img', { alt: title, class: 'asset-preview' }) : h('p', { class: 'muted small', text: 'לא הועלה קובץ.' });
+    if (c.assets[kind]) fetch(`${API}/assets/${kind}`, { credentials: 'same-origin' }).then((x) => (x.ok ? x.blob() : null)).then((b) => { if (b) img.src = URL.createObjectURL(b); });
+    return h('div', { class: 'fld' }, h('label', { text: title }), img, h('div', { class: 'row' }, file, h('button', { class: 'btn', type: 'button', onclick: async () => {
+      const code = needCode(); if (!code) return; if (!file.files[0]) { toast('בחרו קובץ'); return; }
+      const fd = new FormData(); fd.append('totp', code); fd.append('file', file.files[0]);
+      const x = await fetch(`${API}/assets/${kind}`, { method: 'POST', credentials: 'same-origin', headers: { 'x-csrf': csrf }, body: fd });
+      const j = await x.json().catch(() => ({})); after({ ok: x.ok, body: j }, j.registered ? 'הועלה. החותמת והחתימה נרשמו כקבצים האמיתיים.' : 'הועלה.'); } }, 'העלאה')));
+  };
+  const missing = [];
+  if (st.mail_provider === 'mock') missing.push('שליחת מיילים במצב דמו: שום מייל לא יוצא.');
+  if (st.mail_provider === 'resend' && !byName.RESEND_API_KEY.set) missing.push('נבחר Resend אבל אין מפתח.');
+  if (st.mail_provider === 'sendmail') missing.push('שליחה מהשרת (sendmail): Gmail דוחה את המיילים עד שיוגדרו רשומות SPF ו־DKIM לדומיין ב־Cloudflare. מפתח Resend פותר זאת מיד.');
+  if (!byName.POWERDOC_API_KEY.set || !byName.POWERDOC_ACCOUNT_TOKEN.set) missing.push('PowerDoc לא מחובר: חסר API Key ו/או AccountToken.');
+  if (!pd.area_template_id) missing.push('PowerDoc: חסרה תבנית אזורי חתימה (area_template_id).');
+  if (st.signature_provider === 'mock') missing.push('ספק החתימה במצב דמו: החתימה מתבצעת בדף בדיקה פנימי ואינה חתימה מול PowerDoc.');
+  if (!byName.WA_ACCESS_TOKEN.set || !byName.WA_PHONE_NUMBER_ID.set) missing.push('WhatsApp לא מחובר (PowerDoc אינה שולחת ב־WhatsApp, לכן נדרש חיבור WhatsApp משלנו).');
+  if (!byName.RECAPTCHA_SECRET.set) missing.push('reCAPTCHA: חסר המפתח הסודי, ולכן הבדיקה בצד השרת כבויה.');
+  if (!c.assets.real) missing.push('החותמת והחתימה האמיתיות לא הועלו. עד אז מוצגים קבצי דמו ואי אפשר להפיק לחתימה בייצור.');
+
+  $('#app').replaceChildren(h('div', { class: 'step conn' },
+    h('p', {}, h('a', { href: '#/', text: '→ כל הבקשות' })),
+    h('h1', { text: 'חיבורים והגדרות' }),
+    h('p', { class: 'muted', text: 'מפתחות נשמרים מוצפנים בשרת, מחוץ לתיקייה הציבורית. הדף לעולם לא מציג אותם בחזרה. כל שינוי דורש קוד עדכני מאפליקציית האימות.' }),
+    h('div', { class: 'card sticky-code' }, h('div', { class: 'row' }, h('b', { text: 'קוד אימות לשינוי:' }), totp, h('span', { class: 'muted small', text: 'הקוד מתחלף כל 30 שניות. הזינו אותו רגע לפני השמירה.' }))),
+    missing.length ? h('div', { class: 'alert alert-err' }, h('b', { text: 'מה עדיין חסר:' }), h('ul', {}, ...missing.map((m) => h('li', { text: m })))) : h('div', { class: 'alert', text: 'כל החיבורים מוגדרים.' }),
+    st.live_allowlist ? h('p', { class: 'muted small', text: `סביבת בדיקות: מיילים יוצאים בפועל רק אל ${st.live_allowlist.join(', ')}. כל נמען אחר נרשם כדמו.` }) : null,
+
+    h('div', { class: 'card group' }, h('h3', { text: 'שליחת מיילים' }),
+      h('div', { class: 'fld' }, h('label', { text: 'ספק שליחה' }), sel('mail_provider', st.mail_provider, [['mock', 'דמו (לא נשלח)'], ['sendmail', 'מהשרת (sendmail)'], ['resend', 'Resend (מומלץ)']])),
+      setSecretRow(byName.RESEND_API_KEY), testBtn('resend', 'בדיקת חיבור Resend (לא שולח מייל)')),
+
+    h('div', { class: 'card group' }, h('h3', { text: 'חתימה דיגיטלית · PowerDoc' }),
+      setSecretRow(byName.POWERDOC_API_KEY), setSecretRow(byName.POWERDOC_ACCOUNT_TOKEN), testBtn('powerdoc', 'בדיקת חיבור PowerDoc (קריאה בלבד, לא שולח)'),
+      h('div', { class: 'fld' }, h('label', { text: 'ספק חתימה' }), sel('signature_provider', st.signature_provider, [['mock', 'דמו (בדיקות בלבד)'], ['powerdoc', 'PowerDoc']])),
+      h('div', { class: 'fld' }, h('label', { text: 'מי שולח ללקוח את בקשת החתימה' }),
+        sel('powerdoc', pd.send_mode, [['provider', 'PowerDoc שולחת ללקוח (מומלץ)'], ['link', 'המערכת שלנו שולחת קישור']], (v) => ({ send_mode: v })),
+        h('div', { class: 'muted small', text: 'כש־PowerDoc שולחת, הלקוח מקבל ממנה את הבקשה ואת לך נשלח עדכון. WhatsApp נשלח תמיד מהמערכת שלנו, כי PowerDoc תומכת רק במייל וב־SMS.' })),
+      h('div', { class: 'fld' }, h('label', { text: 'ערוץ השליחה של PowerDoc' }), sel('powerdoc', pd.provider_target, [['Email', 'מייל'], ['Phone', 'SMS']], (v) => ({ provider_target: v }))),
+      h('div', { class: 'fld' }, h('label', { text: 'עותק חתום מ־PowerDoc ללקוח' }), sel('powerdoc', pd.email_notification, [['None', 'לא (מייל התודה שלנו כולל את הקובץ)'], ['WithSignedFile', 'כן, עם הקובץ החתום'], ['WithoutSignedFile', 'הודעה בלבד']], (v) => ({ email_notification: v }))),
+      h('div', { class: 'fld' }, h('label', { text: 'תאריך החתימה במסמך' }), sel('signed_date_mode', st.signed_date_mode, [['send_date', 'יום השליחה לחתימה (ברירת מחדל)'], ['completion', 'יום השלמת החתימה']])),
+      pdIds),
+
+    h('div', { class: 'card group' }, h('h3', { text: 'חותמת וחתימה של החברה' }),
+      h('p', { class: 'muted small', text: 'הקבצים נשמרים רק בתיקייה הפרטית בשרת ומוטבעים כתמונה במסמך. זו אינה חתימה קריפטוגרפית. רקע לבן מוסר אוטומטית.' }),
+      h('div', { class: 'fields' }, assetCard('stamp', 'חותמת'), assetCard('signature', 'חתימה')),
+      c.assets.real ? h('span', { class: 'pill ok', text: 'הקבצים האמיתיים רשומים' }) : h('span', { class: 'pill warn', text: 'עדיין קבצי דמו' })),
+
+    h('div', { class: 'card group' }, h('h3', { text: 'WhatsApp' }), setSecretRow(byName.WA_ACCESS_TOKEN), setSecretRow(byName.WA_PHONE_NUMBER_ID), testBtn('whatsapp', 'בדיקת חיבור WhatsApp (לא שולח)')),
+    h('div', { class: 'card group' }, h('h3', { text: 'הגנה מפני רובוטים · reCAPTCHA v3' }), setSecretRow(byName.RECAPTCHA_SECRET))));
 }
 
 // ---- detail -------------------------------------------------------------------------------------

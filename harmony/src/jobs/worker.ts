@@ -1,6 +1,7 @@
 // Job handlers. Order: review_mail · render_and_issue -> invite_email + invite_whatsapp ·
 // verify_and_archive -> signed_admin_mail + client_thanks. Successors are enqueued only when the
 // predecessor completes, which enforces the dependency order.
+import { purgeOldDrafts } from '../lib/drafts.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -14,7 +15,7 @@ import { whatsappAdapter, waPreconditions, WaBlocked } from '../adapters/whatsap
 import { signatureAdapter } from '../adapters/index.ts';
 import { ProviderUnknownResult, type ProviderEvent } from '../adapters/signature.ts';
 import { assetPaths, readFile, runPython, writeOnce, STORE, abs } from '../lib/storage.ts';
-import { reviewMail, inviteMail, thanksMail, signedAdminMail, receiptMail } from '../lib/mailer.ts';
+import { reviewMail, inviteMail, inviteNoticeMail, thanksMail, signedAdminMail, receiptMail } from '../lib/mailer.ts';
 import { revisionData } from '../lib/apps.ts';
 
 const OWNER = `${os.hostname()}:${process.pid}`;
@@ -36,7 +37,7 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
   async review_mail(job) {
     const { app, data } = await appAndData(job);
     const t = ENUMS.track[data.track];
-    const m = reviewMail({ appId: app.id, rows: reviewRows(data), trackLabel: `${data.track} · ${t?.name_he || ''}`, key: job.dedupe_key, to: [job.recipient_id] });
+    const m = reviewMail({ appId: app.id, rows: reviewRows(data), trackLabel: `${data.track} · ${t?.name_he || ''}`, key: job.dedupe_key, to: [job.recipient_id], clientName: data.full_name || [data.first_name, data.last_name].filter(Boolean).join(' '), receipt: app.id.slice(0, 8).toUpperCase() });
     const r = await mailAdapter().send(m);
     await q("UPDATE applications SET status='review', updated_at=now() WHERE id=$1 AND status='submitted'", [app.id]);
     return r.providerId;
@@ -90,6 +91,14 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
   async invite_email(job) {
     const { app, data } = await appAndData(job);
     const env = await liveEnvelope(job);
+    if (signatureAdapter().sendsInvite) {
+      // PowerDoc already delivered the invitation to the client (send_mode=provider): we only tell Sivan, never a second client mail
+      const to = settings.recipients.invite_cc || [];
+      if (!to.length) return 'provider_sent_no_notice';
+      const m = inviteNoticeMail({ appId: app.id, clientName: data.full_name, clientEmail: data.email, clientPhone: data.mobile,
+        target: (signatureAdapter() as any).delivery?.().target || 'Email', to, key: job.dedupe_key });
+      return (await mailAdapter().send(m)).providerId;
+    }
     const token = await newSecureLink(app.id, env.id, 'sign', settings.links.sign_ttl_hours, { channel: 'email' });
     const m = inviteMail({ lang: data.client_language, firstName: data.first_name, gatewayPath: `/harmony-application/sign.html#t=${token}`, to: data.email,
       cc: settings.recipients.invite_cc, key: job.dedupe_key, demo: !mailAdapter().live || signatureAdapter().name === 'mock' });
@@ -183,7 +192,13 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
     const { app, data } = await appAndData(job);
     const env = await one('SELECT * FROM envelopes WHERE id=$1', [job.payload.envelope_id]);
     const token = await newSecureLink(app.id, env.id, 'signed_copy', settings.links.signed_copy_ttl_hours);
-    const m = thanksMail({ lang: data.client_language, firstName: data.first_name, gatewayPath: `/harmony-application/sign.html#t=${token}`, to: data.email, key: job.dedupe_key });
+    // signed copy attached (the owner's choice) when the mail channel is TLS-capable; the protected link stays as a second way
+    let pdf: { name: string; content: Buffer } | undefined;
+    if (settings.mail.attach_signed_to_client !== false && (settings.mail.provider === 'mock' || settings.mail.attachment_channel_secure === true)) {
+      const doc = await one("SELECT * FROM documents WHERE application_id=$1 AND kind='signed' AND revision=$2", [app.id, job.revision]);
+      if (doc) { const content = readFile(doc.storage_path); if (sha256(content) !== doc.sha256) throw new Blocked('stored_signed_file_hash_mismatch'); pdf = { name: `HARMONY-${app.id.slice(0, 8).toUpperCase()}.pdf`, content }; }
+    }
+    const m = thanksMail({ lang: data.client_language, firstName: data.first_name, gatewayPath: `/harmony-application/sign.html#t=${token}`, to: data.email, key: job.dedupe_key, pdf });
     const r = await mailAdapter().send(m);
     await maybeArchive(app.id, job.revision);
     return r.providerId;
@@ -243,6 +258,7 @@ export async function dispatchOnce(limit = settings.jobs.batch) {
     if (!last || Date.now() - Date.parse(last.value) > settings.reconcile_minutes * 60000) {
       await q("INSERT INTO settings(key,value) VALUES ('last_reconcile', json_quote(now())) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value");
       await reconcileOpenEnvelopes().catch(() => {});
+      await purgeOldDrafts().catch(() => {});
     }
     const jobs = await claim(OWNER, limit);
     for (const job of jobs) {

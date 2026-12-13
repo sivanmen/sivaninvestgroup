@@ -47,17 +47,17 @@ function compose(o: { lang: 'he' | 'en'; subject: string; title: string; prehead
 
 // ---------------------------------------------------------------------------------------------
 /** Internal review mail (Hebrew) with the field table and "open for review & edit" button. No personal images. */
-export function reviewMail(o: { appId: string; rows: { key: string; label: string; value: string }[]; trackLabel: string; key: string; to: string[] }) {
+export function reviewMail(o: { appId: string; rows: { key: string; label: string; value: string; section?: string }[]; trackLabel: string; key: string; to: string[]; clientName?: string; receipt?: string }) {
   const link = safeUrl(`/harmony-admin/#/applications/${o.appId}`); // random id only, login + permission required
   const review_table_html = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:13px;margin:6px 0 4px;">
    <tr><th align="right" style="padding:7px 8px;background:#F5EFE3;border-bottom:1px solid #E7DFC9;">שדה</th><th align="right" style="padding:7px 8px;background:#F5EFE3;border-bottom:1px solid #E7DFC9;">מפתח</th><th align="right" style="padding:7px 8px;background:#F5EFE3;border-bottom:1px solid #E7DFC9;">ערך</th></tr>
-   ${o.rows.map((r) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #EEE;color:#555;">${esc(r.label)}</td><td dir="ltr" style="padding:6px 8px;border-bottom:1px solid #EEE;font-family:monospace;color:#777;text-align:right;">${esc(r.key)}</td><td style="padding:6px 8px;border-bottom:1px solid #EEE;"><bdi>${esc(r.value)}</bdi></td></tr>`).join('')}
+   ${o.rows.map((r) => r.section ? `<tr><td colspan="3" style="padding:14px 8px 6px;font-weight:700;font-size:14px;color:#1d1d1b;border-bottom:2px solid #C9A961;">${esc(r.section)}</td></tr>` : `<tr><td style="padding:6px 8px;border-bottom:1px solid #EEE;color:#555;">${esc(r.label)}</td><td dir="ltr" style="padding:6px 8px;border-bottom:1px solid #EEE;font-family:monospace;color:#777;text-align:right;">${esc(r.key)}</td><td style="padding:6px 8px;border-bottom:1px solid #EEE;"><bdi>${esc(r.value)}</bdi></td></tr>`).join('')}
   </table>`;
-  const body = p('התקבלה בקשת הצטרפות חדשה ל־HARMONY. הבקשה נשמרה ומחכה לבדיקה. לא נשלח דבר ללקוח.') +
-    p(`מסלול: <strong>${esc(o.trackLabel)}</strong>`) + button(link, 'פתח לבדיקה ועריכה') + review_table_html +
+  const body = p(`התקבלה בקשת הצטרפות חדשה ל־HARMONY${o.clientName ? ` מאת <strong>${esc(o.clientName)}</strong>` : ''}${o.receipt ? ` (אסמכתה <span dir="ltr">${esc(o.receipt)}</span>)` : ''}. הבקשה נשמרה ומחכה לבדיקה ולאישור שלך. ללקוח נשלח רק אישור קבלה.`) +
+    p(`מסלול: <strong>${esc(o.trackLabel)}</strong>`) + button(link, 'פתיחה לעריכה, אישור ושליחה לחתימה') + review_table_html + button(link, 'פתיחה לעריכה, אישור ושליחה לחתימה') +
     p('<span style="font-size:12px;color:#777;">הקישור דורש כניסה עם הרשאת משתמש. פתיחת הקישור אינה מאשרת דבר.</span>');
-  const text = ['התקבלה בקשת הצטרפות חדשה ל־HARMONY.', `מסלול: ${o.trackLabel}`, '', ...o.rows.map((r) => `${r.label} (${r.key}): ${r.value}`), '', `פתח לבדיקה ועריכה: ${link}`, 'הקישור דורש כניסה. פתיחתו אינה מאשרת דבר.'].join('\n');
-  return compose({ lang: 'he', subject: 'בקשת הצטרפות חדשה לבדיקה | HARMONY', title: 'בקשה חדשה לבדיקה', preheader: 'בקשת הצטרפות חדשה ממתינה לבדיקה', bodyHtml: body, to: o.to, text, tag: 'review_mail', key: o.key });
+  const text = ['התקבלה בקשת הצטרפות חדשה ל־HARMONY.', `מסלול: ${o.trackLabel}`, '', ...o.rows.map((r) => r.section ? `\n== ${r.section} ==` : `${r.label} (${r.key}): ${r.value}`), '', `פתח לבדיקה ועריכה: ${link}`, 'הקישור דורש כניסה. פתיחתו אינה מאשרת דבר.'].join('\n');
+  return compose({ lang: 'he', subject: `בקשת הצטרפות חדשה לבדיקה${o.clientName ? ' · ' + o.clientName : ''} | HARMONY`, title: 'בקשה חדשה לבדיקה', preheader: 'בקשת הצטרפות חדשה ממתינה לבדיקה', bodyHtml: body, to: o.to, text, tag: 'review_mail', key: o.key });
 }
 
 /** Invitation to sign: client is the recipient, Sivan in visible CC. The link is OUR protected gateway (OTP), never the provider link. */
@@ -67,32 +67,44 @@ export function inviteMail(o: { lang: 'he' | 'en'; firstName: string; gatewayPat
   const demo = o.demo ? p(`<span style="font-size:12px;color:#9a3b3b;">${he ? 'סביבת בדיקות · הדמו במייל אינו קישור חתימה פעיל.' : 'Staging · this demo is not an active signing link.'}</span>`) : '';
   const body = he
     ? p(`שלום ${esc(o.firstName)},`) + p('עברנו על פרטי הבקשה שלך. לפני החתימה, חשוב לבדוק את הפרטים האישיים ואת התנאים שסוכמו איתך. המסמך כולל שבעה עמודים בעברית ושבעה באנגלית. בכל עמוד יש לאשר את החתימה בנפרד.') +
-      p('לפני הפתיחה נשלח קוד אימות לטלפון שאימתת. אם נדרש תיקון, אפשר להשיב למייל הזה לפני החתימה ונעזור לך להשלים אותו.') + button(link, 'לעיון ולחתימה') + demo
+      p('לפני הפתיחה יישלח אליך קוד אימות חד־פעמי למייל הזה, לשמירה על פרטיותך. אם נדרש תיקון, אפשר להשיב למייל הזה לפני החתימה ונעזור לך להשלים אותו.') + button(link, 'לעיון ולחתימה') + demo
     : p(`Hello ${esc(o.firstName)},`) + p('We have reviewed your application. Before signing, please check your personal details and the terms agreed with you. The document has seven pages in Hebrew and seven in English, and each page needs its own signature confirmation.') +
-      p('Before it opens, we will send a verification code to your verified phone. If anything needs correcting, reply to this email before signing and we will help.') + button(link, 'Review and sign') + demo;
+      p('Before it opens, we will send a one-time verification code to this email address to protect your privacy. If anything needs correcting, reply to this email before signing and we will help.') + button(link, 'Review and sign') + demo;
   const text = he
-    ? `שלום ${o.firstName},\nהמסמך שלך מוכן לעיון ולחתימה (7 עמודים בעברית ו־7 באנגלית, אישור חתימה בכל עמוד).\nלפני הפתיחה יישלח קוד אימות לטלפון המאומת.\nלעיון ולחתימה: ${link}\n\nבברכה אישית,\nסיוון מנחם\nמנכ״ל קבוצת סיון השקעות`
-    : `Hello ${o.firstName},\nYour document is ready for review and signature (7 pages in Hebrew, 7 in English; confirm your signature on each page).\nA verification code will be sent to your verified phone before it opens.\nReview and sign: ${link}\n\nWith personal regards,\nSivan Menahem\nCEO, Sivan Invest Group`;
+    ? `שלום ${o.firstName},\nהמסמך שלך מוכן לעיון ולחתימה (7 עמודים בעברית ו־7 באנגלית, אישור חתימה בכל עמוד).\nלפני הפתיחה יישלח קוד אימות חד־פעמי למייל הזה.\nלעיון ולחתימה: ${link}\n\nבברכה אישית,\nסיוון מנחם\nמנכ״ל קבוצת סיון השקעות`
+    : `Hello ${o.firstName},\nYour document is ready for review and signature (7 pages in Hebrew, 7 in English; confirm your signature on each page).\nA one-time verification code will be sent to this email address before it opens.\nReview and sign: ${link}\n\nWith personal regards,\nSivan Menahem\nCEO, Sivan Invest Group`;
   return compose({ lang: o.lang, subject: he ? 'המסמך שלך מוכן לעיון | HARMONY' : 'Your document is ready for review | HARMONY', title: he ? 'המסמך שלך מוכן לעיון' : 'Your document is ready for review',
     preheader: he ? 'טופס HARMONY שלך מוכן לעיון ולחתימה' : 'Your HARMONY form is ready for review and signature', bodyHtml: body, portrait: 'portrait_invite', to: [o.to], cc: o.cc, text, tag: 'invite_email', key: o.key });
 }
 
+/** To Sivan only, when PowerDoc delivered the signing invitation itself (send_mode=provider). */
+export function inviteNoticeMail(o: { appId: string; clientName: string; clientEmail: string; clientPhone: string; target: string; to: string[]; key: string }) {
+  const link = safeUrl(`/harmony-admin/#/applications/${o.appId}`);
+  const via = o.target === 'Phone' ? `ב־SMS למספר ${o.clientPhone}` : `במייל לכתובת ${o.clientEmail}`;
+  const body = p(`בקשת החתימה של <b>${esc(o.clientName)}</b> נשלחה ללקוח ישירות ממערכת PowerDoc, ${esc(via)}.`) +
+    p('כשהלקוח יסיים לחתום על כל 14 העמודים, המסמך החתום יישמר במערכת ותקבל עדכון במייל.') + button(link, 'פתיחת הבקשה בממשק הניהול');
+  const text = `בקשת החתימה של ${o.clientName} נשלחה ללקוח ישירות ממערכת PowerDoc, ${via}.\nפתיחת הבקשה: ${link}`;
+  return compose({ lang: 'he', subject: `נשלחה בקשת חתימה ל${o.clientName} | HARMONY`, title: 'נשלחה בקשת חתימה', preheader: `PowerDoc שלחה ל${o.clientName} את המסמך לחתימה`,
+    bodyHtml: body, to: o.to, text, tag: 'invite_notice', key: o.key });
+}
+
 /** Thank-you to the client only. Verified access to the signed copy; no claim that money was received. */
-export function thanksMail(o: { lang: 'he' | 'en'; firstName: string; gatewayPath: string; to: string; key: string }) {
+export function thanksMail(o: { lang: 'he' | 'en'; firstName: string; gatewayPath: string; to: string; key: string; pdf?: { name: string; content: Buffer } }) {
   const he = o.lang === 'he';
   const link = safeUrl(o.gatewayPath);
   const body = he
     ? p(`שלום ${esc(o.firstName)},`) + p('קיבלנו את טופס ההצטרפות החתום שלך ל־HARMONY. תודה שבחרת בנו ללוות אותך בתהליך ההשקעה.') +
-      p('עותק חתום מחכה לך בקישור למטה, לאחר אימות קצר. כדאי לשמור אותו יחד עם מסמכי ההשקעה שלך.') + button(link, 'לקבלת העותק החתום') +
+      p(o.pdf ? 'העותק החתום מצורף למייל הזה. כדאי לשמור אותו יחד עם מסמכי ההשקעה שלך. אפשר להוריד אותו שוב גם בקישור למטה, לאחר אימות קצר.' : 'עותק חתום מחכה לך בקישור למטה, לאחר אימות קצר. כדאי לשמור אותו יחד עם מסמכי ההשקעה שלך.') + button(link, 'לקבלת העותק החתום') +
       p('אם יש לך שאלה על המסמך או על הצעד הבא, אפשר פשוט להשיב למייל הזה. הצוות שלי ואני כאן בשבילך לאורך כל הדרך.')
     : p(`Hello ${esc(o.firstName)},`) + p('We have received your signed HARMONY application. Thank you for choosing us to accompany your investment journey.') +
-      p('Your signed copy is waiting at the link below after a short verification. Please keep it with your investment documents.') + button(link, 'Get your signed copy') +
+      p(o.pdf ? 'Your signed copy is attached to this email. Please keep it with your investment documents. You can also download it again at the link below after a short verification.' : 'Your signed copy is waiting at the link below after a short verification. Please keep it with your investment documents.') + button(link, 'Get your signed copy') +
       p('If you have any question about the document or the next step, simply reply to this email. My team and I are here for you all the way.');
   const text = he
     ? `שלום ${o.firstName},\nקיבלנו את טופס ההצטרפות החתום שלך ל־HARMONY. תודה על האמון.\nלקבלת העותק החתום (לאחר אימות): ${link}\n\nבברכה אישית,\nסיוון מנחם`
     : `Hello ${o.firstName},\nWe have received your signed HARMONY application. Thank you for your trust.\nYour signed copy (after verification): ${link}\n\nWith personal regards,\nSivan Menahem`;
   return compose({ lang: o.lang, subject: he ? `תודה על האמון, ${o.firstName} | HARMONY` : `Thank you for your trust, ${o.firstName} | HARMONY`, title: he ? `תודה על האמון, ${o.firstName}` : `Thank you for your trust, ${o.firstName}`,
-    preheader: he ? 'קיבלנו את הטופס החתום שלך' : 'We received your signed form', bodyHtml: body, portrait: 'portrait_thanks', to: [o.to], text, tag: 'client_thanks', key: o.key });
+    preheader: he ? 'קיבלנו את הטופס החתום שלך' : 'We received your signed form', bodyHtml: body, portrait: 'portrait_thanks', to: [o.to], text, tag: 'client_thanks', key: o.key,
+    extraAttachments: o.pdf ? [{ filename: o.pdf.name, content: o.pdf.content, contentType: 'application/pdf' }] : [] });
 }
 
 /** To the client right after submission: confirmation + non-sensitive summary (no ID, passport or bank details). */

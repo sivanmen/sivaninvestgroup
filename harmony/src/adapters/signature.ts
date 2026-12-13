@@ -25,6 +25,8 @@ export type VerifiedState = { status: string; signedPages: number[]; signerEmail
 
 export interface SignatureAdapter {
   name: string; live: boolean;
+  /** true when the provider itself delivers the signing invitation to the client (PowerDoc send_mode=provider) */
+  readonly sendsInvite: boolean;
   capabilities: Record<string, 'verified' | 'documented' | 'unverified' | 'unsupported'>;
   createEnvelope(r: CreateReq): Promise<{ providerEnvelopeId: string; signingLink: string }>;
   revoke(providerEnvelopeId: string): Promise<void>;
@@ -39,6 +41,10 @@ export class ProviderUnknownResult extends Error {}
 // ---------------------------------------------------------------------------------------------
 export class PowerDocAdapter implements SignatureAdapter {
   name = 'powerdoc'; live = true;
+  // send_mode "provider": PowerDoc sends the signing link to the client itself (target Email or Phone=SMS, allowSend=true).
+  // PowerDoc's documented targets are Phone (SMS), Email and Link only; WhatsApp is not a PowerDoc channel,
+  // so a WhatsApp invite always goes through our own WhatsApp adapter.
+  get sendsInvite() { return (settings.signature.powerdoc?.send_mode || 'link') === 'provider'; }
   capabilities = {
     create_external_envelope: 'documented',            // /submission/onetime/send
     link_under_our_control: 'documented',              // allowSend=false + target "Link" returns the link
@@ -109,12 +115,21 @@ export class PowerDocAdapter implements SignatureAdapter {
       callbackDataType: 'Signature,Date', callbackAuditType: 'All',
       clientName: r.client.name, externalID: r.externalRef,
       phone: r.client.phone.replace(/^\+972/, '0'), email: r.client.email,
-      target: 'Link', language: r.client.lang, allowSend: false, emailNotification: 'None',
+      ...this.delivery(), language: r.client.lang,
       redirectLink: r.returnUrl, isSaveDisplay: true, isActive: true, pages,
     };
     const j = await this.call('POST', '/api/v1/submission/onetime/send', { submission, extension: 'PDF', contentBase64: r.pdf.toString('base64') });
     if (!j.submissionId || !j.result) throw new ProviderUnknownResult('POWERDOC_NO_SUBMISSION_ID');
     return { providerEnvelopeId: j.submissionId, signingLink: j.result };
+  }
+
+  /** Who delivers the invitation. "provider": PowerDoc emails (or texts) the client; "link": we get the link and send it ourselves. */
+  delivery() {
+    const pd = settings.signature.powerdoc || {};
+    if (!this.sendsInvite) return { target: 'Link', allowSend: false, emailNotification: 'None' };
+    const target = pd.provider_target === 'Phone' ? 'Phone' : 'Email';
+    const note = ['None', 'WithoutSignedFile', 'WithSignedFile'].includes(pd.email_notification) ? pd.email_notification : 'None';
+    return { target, allowSend: true, emailNotification: note };
   }
 
   async revoke(id: string) { await this.call('PUT', `/api/v1/submission/block/${encodeURIComponent(id)}`, {}); }

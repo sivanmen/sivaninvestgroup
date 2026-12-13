@@ -12,6 +12,11 @@ import { enqueue } from '../jobs/queue.ts';
 import { newSecureLink } from '../jobs/worker.ts';
 import { signatureAdapter } from '../adapters/index.ts';
 import { rateLimit, sendError } from './common.ts';
+import { listDrafts, getDraft, discardDraft } from '../lib/drafts.ts';
+import { connectionStatus, setSecret, setSetting, testConnection, writeConnections } from '../lib/connections.ts';
+import { assetPaths, assetsHash } from '../lib/storage.ts';
+import { spawnSync } from 'node:child_process';
+import { readConnections } from '../config.ts';
 
 const COOKIE = 'hsess';
 
@@ -79,6 +84,86 @@ export default async function adminRoutes(app: FastifyInstance) {
         items: rows.map((r: any) => { const d = decrypt(r.data_enc); return { id: r.id, status: r.status, track: r.track, lang: r.client_language, name: d.full_name, amount: d.amount, submitted_at: r.submitted_at, updated_at: r.updated_at, version: r.version, manual_review: r.manual_review }; }),
       };
     } catch (e) { return sendError(reply, e); }
+  });
+
+  // ---- connections + signing assets (owner only: issuer with can_issue; a fresh TOTP code for every change) ------
+  async function owner(req: any, change = false) {
+    const a = await auth(req, { write: change });
+    if (!a.user.can_issue) throw new HttpError(403, 'owner_only');
+    if (change) {
+      rateLimit(req, 'conn-change', 20, 15 * 60000);
+      const code = String(req.body?.totp || req.headers['x-totp'] || '');
+      if (!verifyTotp(decrypt(a.user.totp_secret_enc).secret, code)) throw new HttpError(401, 'bad_code');
+    }
+    return a;
+  }
+  app.get('/harmony-api/admin/connections', async (req, reply) => {
+    try { await owner(req); const a = assetPaths(); return { ...connectionStatus(), assets: { stamp: fs.existsSync(a.stamp), signature: fs.existsSync(a.signature), real: !!settings.signing_assets_sha256 && (() => { try { return assetsHash() === settings.signing_assets_sha256; } catch { return false; } })() } }; }
+    catch (e) { return sendError(reply, e); }
+  });
+  app.put('/harmony-api/admin/connections/secret', async (req: any, reply) => {
+    try { const { user } = await owner(req, true); setSecret(String(req.body?.name), String(req.body?.value ?? '')); await audit(pool, null, user.id, 'connection_changed', { name: String(req.body?.name), cleared: !req.body?.value }); return connectionStatus(); }
+    catch (e) { return sendError(reply, e); }
+  });
+  app.put('/harmony-api/admin/connections/setting', async (req: any, reply) => {
+    try { const { user } = await owner(req, true); setSetting(String(req.body?.name), req.body?.value); await audit(pool, null, user.id, 'setting_changed', { name: String(req.body?.name), value: req.body?.value }); return connectionStatus(); }
+    catch (e) { return sendError(reply, e); }
+  });
+  app.post('/harmony-api/admin/connections/test', async (req: any, reply) => {
+    try { await owner(req); rateLimit(req, 'conn-test', 20, 10 * 60000); return await testConnection(String(req.body?.name)); }
+    catch (e) { return sendError(reply, e); }
+  });
+  app.get('/harmony-api/admin/assets/:kind', async (req: any, reply) => {
+    try {
+      await owner(req);
+      const p = (assetPaths() as any)[req.params.kind === 'stamp' ? 'stamp' : req.params.kind === 'signature' ? 'signature' : ''];
+      if (!p || !fs.existsSync(p)) throw new HttpError(404, 'not_found');
+      reply.header('cache-control', 'no-store').type('image/webp'); return fs.readFileSync(p);
+    } catch (e) { return sendError(reply, e); }
+  });
+  /** Upload the real stamp or signature (PNG/JPG/WebP). Stored only in PRIVATE_DIR/assets; registered by SHA-256. */
+  app.post('/harmony-api/admin/assets/:kind', async (req: any, reply) => {
+    try {
+      const kind = req.params.kind === 'stamp' ? 'stamp' : req.params.kind === 'signature' ? 'signature' : '';
+      if (!kind) throw new HttpError(404, 'not_found');
+      let buf: Buffer | null = null; let totp = '';
+      for await (const part of req.parts({ limits: { fileSize: 6 * 1024 * 1024, files: 1, fields: 2 } })) {
+        if (part.type === 'file') { buf = await part.toBuffer(); if (part.file.truncated) throw new HttpError(413, 'file_too_large'); }
+        else if (part.fieldname === 'totp') totp = String(part.value);
+      }
+      req.body = { totp };
+      const { user } = await owner(req, true);
+      if (!buf) throw new HttpError(400, 'file_required');
+      const isImg = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) || (buf[0] === 0xff && buf[1] === 0xd8) || (buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP');
+      if (!isImg) throw new HttpError(415, 'unsupported_file');
+      const dir = path.join(PRIVATE_DIR, 'assets'); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const tmpIn = path.join(dir, `.upload-${randomToken(6)}`); fs.writeFileSync(tmpIn, buf, { mode: 0o600 });
+      const target = (assetPaths() as any)[kind] as string;
+      const out = target + '.new';
+      const r = spawnSync(cfg.python, ['-I', path.join(ROOT, 'tools', 'convert_asset.py'), tmpIn, out], { encoding: 'utf8', timeout: 60000 });
+      fs.rmSync(tmpIn, { force: true });
+      if (r.status !== 0) { fs.rmSync(out, { force: true }); throw new HttpError(422, 'image_unreadable'); }
+      if (fs.existsSync(target)) fs.copyFileSync(target, target + '.prev');
+      fs.renameSync(out, target); fs.chmodSync(target, 0o600);
+      // both real files present -> register their combined hash so issue is allowed with them (demo files never qualify)
+      const cur = readConnections(); const uploaded = new Set([...(cur.settings.real_assets || []), kind]);
+      cur.settings.real_assets = [...uploaded];
+      if (uploaded.has('stamp') && uploaded.has('signature')) cur.settings.signing_assets_sha256 = assetsHash();
+      writeConnections(cur);
+      await audit(pool, null, user.id, 'signing_asset_uploaded', { kind, size: r.stdout.trim() });
+      return { ok: true, size: r.stdout.trim(), registered: !!cur.settings.signing_assets_sha256 };
+    } catch (e) { return sendError(reply, e); }
+  });
+
+  // ---- drafts: forms that were started but not submitted ------------------------------------------
+  app.get('/harmony-api/admin/drafts', async (req, reply) => {
+    try { await auth(req); return { items: await listDrafts() }; } catch (e) { return sendError(reply, e); }
+  });
+  app.get('/harmony-api/admin/drafts/:id', async (req: any, reply) => {
+    try { const { user } = await auth(req); const d = await getDraft(req.params.id); await audit(pool, null, user.id, 'draft_viewed', { draft: d.id }); return d; } catch (e) { return sendError(reply, e); }
+  });
+  app.post('/harmony-api/admin/drafts/:id/discard', async (req: any, reply) => {
+    try { const { user } = await auth(req, { write: true }); await discardDraft(String(req.params.id), user); return { discarded: true }; } catch (e) { return sendError(reply, e); }
   });
 
   app.get('/harmony-api/admin/applications/:id', async (req: any, reply) => {

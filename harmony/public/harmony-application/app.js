@@ -1,6 +1,7 @@
 // HARMONY onboarding form — 13 steps, Hebrew/English, schema-driven (GET /harmony-api/form-schema).
 // The browser validation is for convenience only; the server validates everything again.
-// Draft data stays in sessionStorage of this tab only (cleared when the tab closes); the passport file is never stored.
+// The answers stay in sessionStorage of this tab, and each completed step is also saved on the server as a draft
+// (so an unfinished form is not lost). The passport file is never stored in a draft.
 import { validate, applies, beneficiaryCount, isEmpty } from '/harmony-shared/rules.js';
 
 const API = '/harmony-api';
@@ -47,13 +48,15 @@ const T = {
     waOptIn: 'אני מסכים/ה לקבל הודעות שירות על המסמך ב־WhatsApp, מהמספר הרשמי של SivanInvest.',
     doneTitle: 'הטופס התקבל', doneText: 'תודה. הצוות שלנו יבדוק את הפרטים וייצור איתך קשר. מסמך לחתימה יישלח רק לאחר הבדיקה והאישור.',
     receipt: 'מספר אסמכתה', newForm: 'טופס חדש',
+    draftNote: 'הפרטים שתמלא/י נשמרים אצלנו בכל מעבר שלב, כדי שנוכל לחזור אליך ולהמשיך גם אם לא סיימת. השימוש בהם הוא לצורך הטיפול בבקשה בלבד.',
+    saved: 'נשמר',
     errGeneric: 'משהו השתבש. הפרטים שלך נשמרו בלשונית זו, אפשר לנסות שוב.', errRate: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.',
     errFix: 'יש כמה שדות שצריך לתקן.',
     e: { required: 'שדה חובה', invalid_chars: 'התווים < ו־> אינם מותרים', digits_only: 'ספרות בלבד (אפסים מובילים נשמרים)', latin_only: 'אותיות לטיניות בלבד, כפי שבדרכון',
       email: 'כתובת מייל לא תקינה', phone: 'מספר בפורמט בינלאומי, לדוגמה ‎+972501234567', date: 'תאריך לא תקין', amount: 'סכום חיובי, עד 2 ספרות אחרי הנקודה',
       percent: 'אחוז בין 0 ל־100', iban: 'IBAN לא תקין', bic: 'SWIFT/BIC לא תקין', choice: 'יש לבחור מהרשימה', future: 'התאריך עתידי', before_issue: 'התוקף חייב להיות אחרי תאריך ההנפקה',
       expired: 'הדרכון אינו בתוקף', iban_or_account: 'יש למלא IBAN או מספר חשבון', must_be_100: 'סך החלוקה חייב להיות 100%', inconsistent_us: 'הסטטוס אינו תואם לתשובות הקודמות',
-      too_long: 'הטקסט ארוך מדי', code_invalid: 'הקוד שגוי', code_expired: 'הקוד פג תוקף, יש לבקש קוד חדש', invalid_target: 'הפרט אינו תקין', file_too_large: 'הקובץ גדול מ־8MB', unsupported_file: 'יש להעלות PDF, JPG או PNG', rate_limited: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' },
+      too_long: 'הטקסט ארוך מדי', code_invalid: 'הקוד שגוי', code_expired: 'הקוד פג תוקף, יש לבקש קוד חדש', invalid_target: 'הפרט אינו תקין', file_too_large: 'הקובץ גדול מ־8MB', unsupported_file: 'יש להעלות PDF, JPG או PNG', rate_limited: 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.', captcha_failed: 'לא הצלחנו לאמת שמדובר באדם. רעננו את הדף ונסו שוב.', captcha_unavailable: 'בדיקת האבטחה אינה זמינה כרגע. נסו שוב בעוד כמה דקות.' },
     hint: { passport_first: 'באותיות לטיניות, בדיוק כפי שבדרכון', passport_last: 'באותיות לטיניות, בדיוק כפי שבדרכון', full_name: 'כפי שיופיע במסמך', id_number: '9 ספרות, כולל אפסים מובילים',
       mobile: 'בפורמט בינלאומי, לדוגמה ‎+972501234567', amount: 'באירו', iban: 'לדוגמה IL62 0108 0000 0009 9999 999', account_number: 'אם אין IBAN', tax_1_reason: 'אם אין מספר מס',
       pep_details: 'תפקיד, מדינה ותקופה', occupation: 'תחום ותפקיד' },
@@ -91,13 +94,15 @@ const T = {
     waOptIn: 'I agree to receive service messages about the document on WhatsApp from SivanInvest’s official number.',
     doneTitle: 'Form received', doneText: 'Thank you. Our team will review your details and contact you. A document for signature is sent only after review and approval.',
     receipt: 'Reference', newForm: 'New form',
+    draftNote: 'Your answers are saved with us each time you move to the next step, so we can get back to you and continue even if you do not finish. They are used only to handle your application.',
+    saved: 'Saved',
     errGeneric: 'Something went wrong. Your details are kept in this tab; please try again.', errRate: 'Too many attempts. Please try again in a few minutes.',
     errFix: 'A few fields need your attention.',
     e: { required: 'Required', invalid_chars: 'The characters < and > are not allowed', digits_only: 'Digits only (leading zeros are kept)', latin_only: 'Latin letters only, as in the passport',
       email: 'Invalid email address', phone: 'International format, e.g. +972501234567', date: 'Invalid date', amount: 'A positive amount, up to 2 decimals',
       percent: 'A percentage between 0 and 100', iban: 'Invalid IBAN', bic: 'Invalid SWIFT/BIC', choice: 'Please choose from the list', future: 'This date is in the future', before_issue: 'Expiry must be after the issue date',
       expired: 'The passport has expired', iban_or_account: 'Enter an IBAN or an account number', must_be_100: 'The allocation must total 100%', inconsistent_us: 'This does not match your previous answers',
-      too_long: 'Too long', code_invalid: 'Incorrect code', code_expired: 'The code expired; request a new one', invalid_target: 'Invalid value', file_too_large: 'The file is larger than 8MB', unsupported_file: 'Please upload a PDF, JPG or PNG', rate_limited: 'Too many attempts. Please try again in a few minutes.' },
+      too_long: 'Too long', code_invalid: 'Incorrect code', code_expired: 'The code expired; request a new one', invalid_target: 'Invalid value', file_too_large: 'The file is larger than 8MB', unsupported_file: 'Please upload a PDF, JPG or PNG', rate_limited: 'Too many attempts. Please try again in a few minutes.', captcha_failed: 'We could not verify that you are human. Please reload the page and try again.', captcha_unavailable: 'The security check is unavailable right now. Please try again in a few minutes.' },
     hint: { passport_first: 'In Latin letters, exactly as in the passport', passport_last: 'In Latin letters, exactly as in the passport', full_name: 'As it should appear in the document', id_number: 'Keep any leading zeros',
       mobile: 'International format, e.g. +972501234567', amount: 'In euro', iban: 'e.g. IL62 0108 0000 0009 9999 999', account_number: 'If you have no IBAN', tax_1_reason: 'If you have no tax ID',
       pep_details: 'Role, country and period', occupation: 'Field and role' },
@@ -211,6 +216,7 @@ function done() {
 /** Pre-filled values (the client can change them) and the tax ID taken from the ID number. */
 function applyDefaults(step) {
   for (const k of step.keys) if (S.defaults && k in S.defaults && st.data[k] === undefined) st.data[k] = S.defaults[k];
+  if (step.id === 'personal' && isEmpty(st.data.full_name) && (st.data.first_name || st.data.last_name)) st.data.full_name = [st.data.first_name, st.data.last_name].filter(Boolean).join(' ');
   if (step.id === 'tax' && st.data.tax_1_country === 'IL' && isEmpty(st.data.tax_1_tin) && !isEmpty(st.data.id_number) && !st.tinTouched) st.data.tax_1_tin = st.data.id_number;
   save();
 }
@@ -228,7 +234,7 @@ function stepView(i) {
   else if (step.id === 'beneficiaries') renderBeneficiaries(body);
   else if (step.id === 'confirm') renderConfirm(body);
   else for (const k of step.keys) if (visible(k) && k !== 'wa_opt_in') body.append(field(k));
-  if (step.id === 'contact') body.append(h('div', { class: 'f full' }, checkbox('wa_opt_in', t().waOptIn)));
+  if (step.id === 'contact') body.append(h('div', { class: 'f full' }, checkbox('wa_opt_in', t().waOptIn)), h('p', { class: 'full sub draftnote', text: t().draftNote }));
 
   card.append(h('div', { class: 'nav' },
     h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => go(i - 1) }, t().back),
@@ -416,14 +422,70 @@ function go(i) {
   errors = {};
   st.step = i < 0 ? -1 : i;
   if (st.step >= 0) st.resumeAt = Math.max(st.resumeAt || 0, st.step);
+  if (st.step === 0 && direction > 0) track('harmony_form_start');
+  if (st.step >= 0) track('harmony_step_view', { step_number: st.step + 1, step_id: S.steps[st.step].id });
   save(); render();
   window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
-function next(i) {
+async function next(i) {
   errors = stepErrors(i);
   if (Object.keys(errors).length) { render(true); return; }
+  track('harmony_step_complete', { step_number: i + 1, step_id: S.steps[i].id });
+  const p = saveDraft(i + 1);
+  if (!st.draft) await p;          // the first save creates the draft (and runs the bot check)
   go(i + 1);
 }
+
+/** Save what was entered so far. Failures never block the client: the final submit sends everything again. */
+let draftChain = Promise.resolve();
+function saveDraft(stepNo) {
+  draftChain = draftChain.then(async () => {
+    const body = { data: cleanData(), step: stepNo, lang: st.lang };
+    try {
+      if (!st.draft) {
+        body.captcha = await captcha('harmony_start');
+        const r = await fetch(API + '/drafts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit' });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.token) { st.draft = j.token; save(); }
+      } else {
+        const r = await fetch(API + '/drafts/' + encodeURIComponent(st.draft), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'omit' });
+        if (r.status === 404) { st.draft = null; save(); }
+      }
+    } catch { /* offline: the next step or the submit will send it */ }
+  });
+  return draftChain;
+}
+
+// ---- bot protection (Google reCAPTCHA v3, same key as the website) and analytics (no personal data) ----
+let rcReady = null;
+function loadCaptcha() {
+  if (!S.recaptcha_site_key) return Promise.resolve(false);
+  if (!rcReady) rcReady = new Promise((res) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(S.recaptcha_site_key);
+    sc.async = true; sc.onload = () => window.grecaptcha.ready(() => res(true)); sc.onerror = () => res(false);
+    document.head.append(sc);
+  });
+  return rcReady;
+}
+async function captcha(action) {
+  if (!(await loadCaptcha())) return '';
+  try { return await window.grecaptcha.execute(S.recaptcha_site_key, { action }); } catch { return ''; }
+}
+function consentStats() { return /(?:^|;\s*)cmplz_statistics=allow/.test(document.cookie); }   // the website's cookie banner (Complianz)
+function initAnalytics() {
+  const id = S.analytics && S.analytics.google_tag_id;
+  if (!id) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  const granted = consentStats() ? 'granted' : 'denied';
+  window.gtag('consent', 'default', { analytics_storage: granted, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  window.gtag('js', new Date());
+  window.gtag('config', id, { page_title: 'HARMONY form', send_page_view: true });
+  const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+  document.head.append(sc);
+}
+function track(name, params = {}) { try { if (window.gtag) window.gtag('event', name, { ...params, form_language: st.lang }); } catch { /* ignore */ } }
 
 async function api(path, body) {
   try {
@@ -444,6 +506,8 @@ async function submit() {
   const fd = new FormData();
   fd.append('payload', JSON.stringify(payload));
   if (file) fd.append('passport', file, file.name);   // optional
+  fd.append('captcha', await captcha('harmony_submit'));
+  if (st.draft) fd.append('draft', st.draft);
   let r, body = {};
   try { r = await fetch(API + '/applications', { method: 'POST', body: fd, headers: { 'idempotency-key': st.idem }, credentials: 'omit' }); body = await r.json().catch(() => ({})); } catch { r = null; }
   busy = false;
@@ -451,6 +515,7 @@ async function submit() {
     const lang = st.lang;
     sessionStorage.removeItem(KEY); file = null;
     st = { lang, data: {}, step: 'done', idem: newKey(), proofs: {}, receipt: body.receipt };
+    track('harmony_submit');
     render(); window.scrollTo({ top: 0 });
     return;
   }
@@ -488,6 +553,8 @@ for (const b of document.querySelectorAll('.lang button')) b.addEventListener('c
     b.textContent = 'סביבת בדיקות · אין להזין פרטים אמיתיים  —  Staging · do not enter real data';
     document.body.prepend(b);
   }
+  initAnalytics();
+  loadCaptcha();
   if (st.step === 'done') st.step = -1;
   if (typeof st.step === 'number' && st.step > 0) st.step = -1;   // after a reload start from the welcome screen (file must be re-attached)
   render();

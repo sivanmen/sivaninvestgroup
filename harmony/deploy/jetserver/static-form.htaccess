@@ -1,0 +1,20 @@
+# HARMONY form pages (placed by deploy/jetserver/setup.sh). Like static.htaccess, plus Google reCAPTCHA v3 and Google tag.
+# Referrer: reCAPTCHA needs the origin, so this folder sends strict-origin instead of no-referrer.
+Options -Indexes
+DirectoryIndex index.html
+# HTML pages go through harmony-page.php (no-store); JS/CSS are versioned by content hash at deploy time.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^$ harmony-page.php [L]
+  RewriteRule ^[a-z0-9-]+\.html$ harmony-page.php [L]
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com https://www.googletagmanager.com https://*.google-analytics.com; style-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://www.googletagmanager.com; connect-src 'self' https://www.google.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src 'self' blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+  Header always set Cache-Control "no-cache, must-revalidate"
+</IfModule>

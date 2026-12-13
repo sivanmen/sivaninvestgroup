@@ -21,7 +21,7 @@ db.function('now_ts', { deterministic: false }, () => iso());
 db.function('now_plus', { deterministic: false }, (secs: any) => iso(Date.now() + Number(secs) * 1000));
 db.function('gen_random_uuid', { deterministic: false }, () => crypto.randomUUID());
 
-const UNIT: Record<string, number> = { sec: 1, secs: 1, second: 1, seconds: 1, min: 60, mins: 60, minute: 60, minutes: 60, hour: 3600, hours: 3600 };
+const UNIT: Record<string, number> = { sec: 1, secs: 1, second: 1, seconds: 1, min: 60, mins: 60, minute: 60, minutes: 60, hour: 3600, hours: 3600, day: 86400, days: 86400 };
 const cache = new Map<string, string>();
 /** PostgreSQL-flavoured SQL -> SQLite. Only the constructs this code base uses. */
 export function translate(sql: string) {

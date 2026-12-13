@@ -47,14 +47,20 @@ PY
 fi
 
 # 2b) mail settings for an existing Config.json: add the allowlist keys if missing; switch the provider only when
-#     HARMONY_MAIL_PROVIDER is passed to this call (mock | sendmail). Staging still sends only to live_allowlist.
-"$PY311" -I - "$PRIV/Config.json" "${HARMONY_MAIL_PROVIDER:-}" <<'PY'
+#     HARMONY_MAIL_PROVIDER is passed to this call (mock | sendmail | resend). Also adds new settings blocks. Staging still sends only to live_allowlist.
+"$PY311" -I - "$PRIV/Config.json" "${HARMONY_MAIL_PROVIDER:-}" "$APP/config/Config.example.json" <<'PY'
 import json, sys
 p, prov = sys.argv[1], sys.argv[2]
 c = json.load(open(p)); m = c.setdefault("mail", {})
 m.setdefault("sendmail_path", "/usr/sbin/sendmail")
 m.setdefault("live_allowlist", ["sivanmen@gmail.com", "support@sivaninvestgroup.com"])
-if prov in ("mock", "sendmail"): m["provider"] = prov
+if prov in ("mock", "sendmail", "resend"): m["provider"] = prov
+ex = json.load(open(sys.argv[3]))
+for k in ("recaptcha", "analytics", "drafts"): c.setdefault(k, ex[k])
+# signed copy attached to the client thank-you (owner's choice); signing date defaults to the send date
+m.setdefault("attach_signed_to_client", True); m.setdefault("attachment_channel_secure", True)
+sg = c.setdefault("signature", {}); sg.setdefault("signed_date_mode", "send_date")
+pdc = sg.setdefault("powerdoc", {}); pdc.setdefault("send_mode", "provider"); pdc.setdefault("provider_target", "Email"); pdc.setdefault("email_notification", "None")
 json.dump(c, open(p, "w"), ensure_ascii=False, indent=1)
 print("mail provider:", m.get("provider"), "| allowlist:", len(m["live_allowlist"]), "addresses")
 PY
@@ -80,7 +86,7 @@ for pair in "harmony-application:public/harmony-application" "harmony-admin:publ
   dst="$DOCROOT/${pair%%:*}"; src="$APP/${pair#*:}"
   mkdir -p "$dst"
   cp -R "$src/." "$dst/"
-  cp "$APP/deploy/jetserver/static.htaccess" "$dst/.htaccess"
+  if [ "${pair%%:*}" = "harmony-application" ]; then cp "$APP/deploy/jetserver/static-form.htaccess" "$dst/.htaccess"; else cp "$APP/deploy/jetserver/static.htaccess" "$dst/.htaccess"; fi
   cp "$APP/deploy/jetserver/page.php" "$dst/harmony-page.php"
 done
 # cache-busting: the host forces a long browser cache on static files, so JS/CSS URLs carry a content hash

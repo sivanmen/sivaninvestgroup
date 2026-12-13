@@ -74,8 +74,21 @@ export class SendmailMail implements MailAdapter {
   }
 }
 
+/** Outside production every live provider sends only to mail.live_allowlist; anything else stays on the server (mock). */
+class AllowlistGuard implements MailAdapter {
+  name: string; live = true; inner: MailAdapter;
+  constructor(inner: MailAdapter) { this.inner = inner; this.name = inner.name; }
+  async send(m: Mail): Promise<SendResult> {
+    if (!cfg.production) {
+      const allow = new Set((settings.mail.live_allowlist || []).map((x: string) => x.toLowerCase()));
+      if (![...m.to, ...(m.cc || [])].every((r) => allow.has(String(r).toLowerCase()))) return new MockMail().send(m);
+    }
+    return this.inner.send(m);
+  }
+}
+
 export function mailAdapter(): MailAdapter {
-  if (settings.mail.provider === 'resend') return new ResendMail();
-  if (settings.mail.provider === 'sendmail') return new SendmailMail();
+  if (settings.mail.provider === 'resend') return new AllowlistGuard(new ResendMail());
+  if (settings.mail.provider === 'sendmail') return new AllowlistGuard(new SendmailMail());
   return new MockMail();
 }

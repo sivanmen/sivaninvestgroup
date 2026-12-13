@@ -66,3 +66,14 @@ tr.click:hover td { background: #fafafa; }
 .counter { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
 .hist { font-size: 13px; }
 .hist li { margin-bottom: 6px; }
+.fld .val { min-height: 40px; padding: 9px 12px; border: 1px solid var(--line, #e5e5e5); border-radius: 10px; background: #fafafa; font-size: 15px; word-break: break-word; }
+
+/* connections screen (no inline styles: the admin CSP is style-src 'self') */
+.mt-section { margin-top: 28px; }
+.conn .card.group { display: flex; flex-direction: column; gap: 18px; }
+.conn .row .grow { flex: 1; min-width: 220px; height: 40px; }
+.conn .row .btn { flex: none; }
+.totp-input { width: 120px !important; text-align: center; letter-spacing: 4px; font-size: 18px; height: 40px; }
+.sticky-code { position: sticky; top: 0; z-index: 2; }
+.sticky-code .row { flex-wrap: wrap; }
+.asset-preview { max-height: 120px; max-width: 100%; align-self: flex-start; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; border: 1px solid #ddd; border-radius: 8px; padding: 6px; }

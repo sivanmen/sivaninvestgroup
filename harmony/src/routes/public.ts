@@ -7,6 +7,8 @@ import { decrypt, otpCode, randomToken, tokenHash, safeEqual } from '../lib/cryp
 import { formSchema, sanitizeClientData } from '../lib/mapping.ts';
 import { EMAIL_RE, PHONE_RE } from '../../public/shared/rules.js';
 import { submitApplication, HttpError, currentData, loadApp } from '../lib/apps.ts';
+import { createDraft, updateDraft, markDraftSubmitted } from '../lib/drafts.ts';
+import { verifyCaptcha } from '../lib/recaptcha.ts';
 import { mailAdapter } from '../adapters/mail.ts';
 import { whatsappAdapter } from '../adapters/whatsapp.ts';
 import { codeMail } from '../lib/mailer.ts';
@@ -44,7 +46,25 @@ function maskEmail(e: string) { const [u, d] = String(e || '').split('@'); retur
 export default async function publicRoutes(app: FastifyInstance) {
   app.get('/harmony-api/form-schema', async (req, reply) => {
     reply.header('cache-control', 'public, max-age=300');
-    return { ...formSchema(), staging: cfg.allowMock && !cfg.production };
+    return { ...formSchema(), staging: cfg.allowMock && !cfg.production,
+      recaptcha_site_key: settings.recaptcha?.enabled === false ? '' : (settings.recaptcha?.site_key || ''),
+      analytics: { google_tag_id: settings.analytics?.google_tag_id || '' } };
+  });
+
+  // ---- drafts: answers saved on every completed step (before submit) ---------------------------
+  app.post('/harmony-api/drafts', async (req: any, reply) => {
+    try {
+      rateLimit(req, 'draft-new', 6, 10 * 60000);
+      const b: any = req.body || {};
+      const c = await verifyCaptcha(b.captcha, 'harmony_start', req.ip);
+      return reply.code(201).send(await createDraft(b, c.score ?? null, req.ip));
+    } catch (e) { return sendError(reply, e); }
+  });
+  app.put('/harmony-api/drafts/:token', async (req: any, reply) => {
+    try {
+      rateLimit(req, 'draft-save', 60, 10 * 60000);
+      return await updateDraft(String(req.params.token), req.body || {});
+    } catch (e) { return sendError(reply, e); }
   });
 
   // ---- contact verification -------------------------------------------------------------
@@ -81,8 +101,8 @@ export default async function publicRoutes(app: FastifyInstance) {
   app.post('/harmony-api/applications', async (req, reply) => {
     try {
       rateLimit(req, 'submit', 5, 10 * 60000);
-      let payload: any = null; let passport: { buf: Buffer; mime: string } | null = null;
-      for await (const part of (req as any).parts({ limits: { fileSize: MAX_UPLOAD, files: 1, fields: 4 } })) {
+      let payload: any = null; let passport: { buf: Buffer; mime: string } | null = null; let captcha = ''; let draft = '';
+      for await (const part of (req as any).parts({ limits: { fileSize: MAX_UPLOAD, files: 1, fields: 6 } })) {
         if (part.type === 'file' && part.fieldname === 'passport') {
           const buf = await part.toBuffer();
           if (part.file.truncated) throw new HttpError(413, 'file_too_large');
@@ -91,11 +111,14 @@ export default async function publicRoutes(app: FastifyInstance) {
           passport = { buf, mime };
         } else if (part.type === 'field' && part.fieldname === 'payload') {
           payload = JSON.parse(String(part.value));
-        }
+        } else if (part.type === 'field' && part.fieldname === 'captcha') captcha = String(part.value).slice(0, 4000);
+        else if (part.type === 'field' && part.fieldname === 'draft') draft = String(part.value).slice(0, 80);
       }
       if (!payload) throw new HttpError(400, 'payload_required');
       const idem = String(req.headers['idempotency-key'] || '');
+      await verifyCaptcha(captcha, 'harmony_submit', req.ip);
       const r = await submitApplication(payload, passport, idem, req.ip);
+      await markDraftSubmitted(draft, r.id);
       // receipt only: no application data echoed back
       return reply.code(r.duplicate ? 200 : 201).send({ received: true, receipt: r.id.slice(0, 8).toUpperCase() });
     } catch (e) { return sendError(reply, e); }

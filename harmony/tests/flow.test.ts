@@ -239,7 +239,7 @@ test('webhook: forged / duplicate callbacks; lost callback recovered by reconcil
   assert.equal(thanks.length, 1);
 });
 
-test('signed_date = completion day in Asia/Jerusalem (midnight crossover)', async () => {
+test('signed_date = the send (approval) day in Asia/Jerusalem; completion moment still recorded (midnight crossover)', async () => {
   await submit(sample('B', 'he', { email: 'midnight@example.com' }));
   const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
   const a = await new Admin().login('sivan.test@example.com', issuerSecret);
@@ -252,7 +252,11 @@ test('signed_date = completion day in Asia/Jerusalem (midnight crossover)', asyn
   assert.equal((await issueApp(a, id, pv)).status, 202);
   await drain();
   const { env, link } = await signingLink(id);
-  const tok = await signPages(link, all14);
+  // 14 page actions fired in parallel (a fast client / several server processes): none may be lost
+  const tok = link.split('/s/')[1];
+  const rs = await Promise.all(all14.map((pg) => fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/sign`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page: pg }) })));
+  assert.ok(rs.every((x) => x.status === 200));
+  assert.equal(new Set(mod.mockp.load(env.provider_envelope_id)!.actions.map((x: any) => x.page)).size, 14);
   // 22:30 UTC on 31 Dec = 00:30 on 1 Jan in Israel (UTC+2)
   const r = await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}/complete`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-now': '2026-12-31T22:30:00Z' }, body: JSON.stringify({ final_confirmation: true }) });
   assert.equal(r.status, 200);
@@ -261,8 +265,11 @@ test('signed_date = completion day in Asia/Jerusalem (midnight crossover)', asyn
   await drain(); await drain();
   const doc = await mod.db.one("SELECT storage_path FROM documents WHERE application_id=$1 AND kind='signed'", [id]);
   const { execFileSync } = await import('node:child_process');
-  const txt = execFileSync('python3', ['-I', '-c', 'import pymupdf,sys\nd=pymupdf.open(sys.argv[1])\nprint("|".join(str(p.get_text().count("01/01/2027")) for p in d))', mod.storage.abs(doc.storage_path)]).toString().trim().split('|').map(Number);
-  for (const p of [3, 4, 7, 10, 11, 14]) assert.ok(txt[p - 1] >= 1, `signed_date on page ${p}`);
+  const sent = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+  const count = (needle: string) => execFileSync('python3', ['-I', '-c', 'import pymupdf,sys\nd=pymupdf.open(sys.argv[1])\nprint("|".join(str(p.get_text().count(sys.argv[2])) for p in d))', mod.storage.abs(doc.storage_path), needle]).toString().trim().split('|').map(Number);
+  const txt = count(sent);
+  for (const p of [3, 4, 7, 10, 11, 14]) assert.ok(txt[p - 1] >= 1, `signed_date (send day ${sent}) on page ${p}`);
+  if (sent !== '01/01/2027') assert.ok(count('01/01/2027').every((n) => n === 0), 'completion day is not printed over the send day');
 });
 
 test('channel failures are isolated: mail failure retried, WhatsApp blocked without opt-in', async () => {
@@ -295,4 +302,74 @@ test('internal dispatch endpoint: bearer token, never public', async () => {
   assert.equal(r.status, 200);
   const j = await r.json();
   assert.ok('ok' in j && 'failed' in j, JSON.stringify(j));
+});
+
+// ---- drafts: answers saved on every step, visible to the admin before submit -------------------
+test('drafts: step 1 creates a draft, later steps update it, admin sees it, submit closes it', async () => {
+  const pub = (m: string, p: string, b: any) => fetch(BASE + p, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  assert.equal((await pub('POST', '/harmony-api/drafts', { step: 1, data: { wa_opt_in: true } })).status, 422, 'empty draft refused');
+  const c = await pub('POST', '/harmony-api/drafts', { step: 1, lang: 'he', data: { first_name: 'דנה', last_name: 'כהן', mobile: '+972501234567', email: 'dana.draft@example.com', passport_file: 'x' } });
+  assert.equal(c.status, 201);
+  const { token } = await c.json();
+  assert.match(token, /^[A-Za-z0-9_-]{20,}$/);
+  assert.equal((await pub('PUT', `/harmony-api/drafts/${token}`, { step: 2, data: { track: 'B', amount: '150000' } })).status, 200);
+  assert.equal((await pub('PUT', `/harmony-api/drafts/${token}`, { step: 1, data: { city: 'חיפה' } })).status, 200, 'going back keeps the furthest step');
+  assert.equal((await pub('PUT', '/harmony-api/drafts/not-a-real-token-xxxxxxxxxxxxxxxx', { step: 2, data: {} })).status, 404);
+  const ed = await new Admin().login('editor.test@example.com', editorSecret);
+  const list = (await (await ed.req('GET', '/harmony-api/admin/drafts')).json()).items;
+  const row = list.find((x: any) => x.email === 'dana.draft@example.com');
+  assert.ok(row, 'draft listed for the admin');
+  assert.equal(row.last_step, 2);
+  assert.equal(row.steps_total, 13);
+  const det = await (await ed.req('GET', `/harmony-api/admin/drafts/${row.id}`)).json();
+  assert.equal(det.data.city, 'חיפה');
+  assert.equal(det.data.track, 'B');
+  assert.ok(!('passport_file' in det.data), 'no file references in drafts');
+  const raw = await mod.db.one('SELECT data_enc FROM drafts WHERE id=$1', [row.id]);
+  assert.ok(!Buffer.from(raw.data_enc).toString('latin1').includes('dana.draft'), 'draft data encrypted at rest');
+  // submit with the draft token -> draft leaves the open list
+  const data = sample('B', 'he', { email: 'dana.draft@example.com' });
+  const payload: any = { ...data };
+  const fd = new FormData(); fd.append('payload', JSON.stringify(payload)); fd.append('draft', token);
+  const { verifyContact, PASSPORT_JPEG } = await import('./helpers.ts');
+  payload.email_proof = await verifyContact('email', data.email); payload.phone_proof = await verifyContact('phone', data.mobile);
+  fd.set('payload', JSON.stringify(payload));
+  fd.append('passport', new Blob([new Uint8Array(PASSPORT_JPEG)], { type: 'image/jpeg' }), 'passport.jpg');
+  const s = await fetch(BASE + '/harmony-api/applications', { method: 'POST', body: fd, headers: { 'idempotency-key': crypto.randomUUID() } });
+  assert.equal(s.status, 201, await s.clone().text());
+  const after2 = (await (await ed.req('GET', '/harmony-api/admin/drafts')).json()).items;
+  assert.ok(!after2.some((x: any) => x.id === row.id), 'submitted draft no longer open');
+  // discard: data removed
+  const c2 = await (await pub('POST', '/harmony-api/drafts', { step: 1, data: { first_name: 'Temp', email: 'temp.draft@example.com' } })).json();
+  const id2 = (await (await ed.req('GET', '/harmony-api/admin/drafts')).json()).items.find((x: any) => x.email === 'temp.draft@example.com').id;
+  assert.equal((await ed.req('POST', `/harmony-api/admin/drafts/${id2}/discard`, {})).status, 200);
+  assert.equal((await pub('PUT', `/harmony-api/drafts/${c2.token}`, { step: 2, data: {} })).status, 404, 'discarded draft cannot be written');
+});
+
+test('connections: owner + fresh TOTP to change, values are never returned', async () => {
+  const ed = await new Admin().login('editor.test@example.com', editorSecret);
+  assert.equal((await ed.req('GET', '/harmony-api/admin/connections')).status, 403);
+  const a = await new Admin().login('sivan.test@example.com', issuerSecret);
+  const secret = 're_TEST_' + crypto.randomBytes(12).toString('hex');
+  assert.equal((await a.req('PUT', '/harmony-api/admin/connections/secret', { name: 'RESEND_API_KEY', value: secret, totp: '000000' })).status, 401, 'wrong code refused');
+  assert.equal((await a.req('PUT', '/harmony-api/admin/connections/secret', { name: 'RESEND_API_KEY', value: 'not-a-resend-key', totp: mod.crypto.totp(issuerSecret) })).status, 422);
+  const r = await a.req('PUT', '/harmony-api/admin/connections/secret', { name: 'RESEND_API_KEY', value: secret, totp: mod.crypto.totp(issuerSecret) });
+  const txt = await r.text();
+  assert.equal(r.status, 200, txt);
+  assert.ok(!txt.includes(secret), 'value not echoed');
+  const st = await (await a.req('GET', '/harmony-api/admin/connections')).text();
+  assert.ok(!st.includes(secret), 'value never returned');
+  assert.equal(JSON.parse(st).secrets.find((x: any) => x.name === 'RESEND_API_KEY').set, true);
+  assert.ok(!fs.readFileSync(`${PRIVATE_DIR}/connections.enc`).toString('latin1').includes(secret), 'stored encrypted');
+  // PowerDoc delivery settings
+  const s2 = await a.req('PUT', '/harmony-api/admin/connections/setting', { name: 'powerdoc', value: { send_mode: 'provider', provider_target: 'Email' }, totp: mod.crypto.totp(issuerSecret) });
+  assert.equal(s2.status, 200);
+  const { PowerDocAdapter } = await import('../src/adapters/signature.ts');
+  const pd = new PowerDocAdapter();
+  assert.equal(pd.sendsInvite, true);
+  assert.deepEqual(pd.delivery(), { target: 'Email', allowSend: true, emailNotification: 'None' });
+  await a.req('PUT', '/harmony-api/admin/connections/setting', { name: 'powerdoc', value: { send_mode: 'link' }, totp: mod.crypto.totp(issuerSecret) });
+  assert.deepEqual(new PowerDocAdapter().delivery(), { target: 'Link', allowSend: false, emailNotification: 'None' });
+  // clean up the test key so later tests keep the mock mail path
+  await a.req('PUT', '/harmony-api/admin/connections/secret', { name: 'RESEND_API_KEY', value: '', totp: mod.crypto.totp(issuerSecret) });
 });

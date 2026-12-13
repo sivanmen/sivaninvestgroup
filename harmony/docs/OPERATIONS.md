@@ -88,3 +88,30 @@ npm run typecheck
 - מיגרציות: `scripts/migrate.ts` רושם כל קובץ ב־`schema_migrations` אחרי שהורץ. `002_client_receipt` בונה מחדש את טבלת `outbox` (SQLite לא יכול לשנות CHECK).
 - ערוצי WhatsApp והחתימה במצב דמו. בממשק הניהול, בטבלת המשלוחים, הכפתור "הצגת ההודעה (דמו)" מציג את המייל או הודעת ה־WhatsApp שהיו נשלחים.
 - עצירה מיידית: cPanel → Setup Node.js App → `harmony-app` → Stop, או מחיקת התיקיות `harmony-application`, `harmony-admin` ו־`harmony-shared`.
+
+## טיוטות, reCAPTCHA ואנליטיקס
+
+* **טיוטות:** השלב הראשון בטופס הוא פרטי קשר (שם, נייד, מייל). במעבר ממנו נוצרת טיוטה (`POST /harmony-api/drafts`, מוגן ב־reCAPTCHA, פעולה `harmony_start`). כל מעבר שלב שומר אותה (`PUT /harmony-api/drafts/:token`). הטוקן נשמר רק בזיכרון הדף. בשרת נשמר רק ה־hash שלו, והנתונים מוצפנים (AES-256-GCM). צילום הדרכון אינו נשמר בטיוטה. בהגשה הטיוטה מסומנת "נשלח" ומקושרת לבקשה. בממשק הניהול: רשימה "טפסים שהתחילו ולא נשלחו" עם השלב שאליו הגיע הלקוח, כרטיס לכל שלב, כפתורי התקשרות / WhatsApp / מייל, ומחיקה. ניקוי אוטומטי אחרי `drafts.retention_days` (60).
+* **reCAPTCHA v3:** מפתח האתר `recaptcha.site_key` ב־Config. המפתח הסודי `RECAPTCHA_SECRET` נשמר ב־`.env` הפרטי או במסך החיבורים. הסף נקבע ב־`recaptcha.min_score` (0.5). בייצור, בלי מפתח סודי, השרת מחזיר 503 ולא מקבל הגשות.
+* **אנליטיקס:** Google tag `analytics.google_tag_id` (GT-PBCD7MWV, אותו תג של האתר). Consent Mode: `analytics_storage` מופעל רק אם יש הסכמה לסטטיסטיקה ב־Complianz (`cmplz_statistics=allow`). הפרסום כבוי תמיד. האירועים הם `harmony_form_start`, `harmony_step_view`, `harmony_step_complete` ו־`harmony_submit`, עם מספר שלב, מזהה שלב, שפה ומסלול בלבד, **בלי פרטים אישיים**.
+* **CSP:** לטופס יש `.htaccess` נפרד (`deploy/jetserver/static-form.htaccess`) שמתיר רק את google.com/recaptcha, gstatic.com/recaptcha, googletagmanager.com ו־google-analytics.com. ממשק הניהול נשאר בלי צדדים שלישיים.
+
+## חיבורים והגדרות (ממשק הניהול ← "חיבורים והגדרות")
+
+* זמין רק למשתמש עם הרשאת הפקה. **כל שינוי דורש קוד עדכני מאפליקציית האימות**, וכל שינוי נרשם ביומן.
+* מפתחות (Resend, PowerDoc API Key + AccountToken, WhatsApp, reCAPTCHA) נשמרים מוצפנים ב־`PRIVATE_DIR/connections.enc`, וגוברים על `.env`. הדף מציג רק "מוגדר / חסר", ולעולם לא את הערך.
+* הגדרות:
+  * ספק מייל: דמו, sendmail או Resend.
+  * ספק חתימה: דמו או PowerDoc. דמו אסור בייצור.
+  * מי שולח את בקשת החתימה: PowerDoc או המערכת שלנו.
+  * ערוץ PowerDoc: מייל או SMS.
+  * עותק חתום מ־PowerDoc.
+  * תאריך החתימה במסמך: ברירת המחדל היא **יום השליחה**.
+  * מזהי תבנית PowerDoc.
+* כפתורי "בדיקת חיבור" קוראים בלבד: לא נשלח מייל ולא נצרכת שליחה ב־PowerDoc.
+* **חותמת וחתימה:** העלאת PNG/JPG/WebP. הקובץ מומר ל־WebP, הרקע הלבן מוסר, והוא נשמר ב־`PRIVATE_DIR/assets` (הגרסה הקודמת נשמרת כ־`.prev`). כששני הקבצים הועלו, ה־SHA-256 שלהם נרשם, ורק אז מותרת הפקה בייצור.
+* **שליחה על ידי PowerDoc:**
+  * PowerDoc שולחת ללקוח את בקשת החתימה (`allowSend=true`, `target=Email` או `Phone`).
+  * סיוון מקבל מהמערכת מייל "נשלחה בקשת חתימה".
+  * ללקוח לא נשלח מייל הזמנה נוסף מהמערכת.
+  * הזמנת WhatsApp, אם הלקוח הסכים ו־WhatsApp מחובר, נשלחת מהמערכת שלנו, כי ב־PowerDoc אין WhatsApp.

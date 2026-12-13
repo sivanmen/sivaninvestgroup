@@ -159,3 +159,6 @@ footer { border-top: 1px solid var(--line-2); background: #fff; }
 .docinfo dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 6px 0 10px; }
 .docinfo dt { color: var(--muted, #6b6b6b); }
 .docinfo dd { margin: 0; font-weight: 600; }
+
+.draftnote { margin-top: 4px; font-size: .86rem; }
+.grecaptcha-badge { visibility: visible; }

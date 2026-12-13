@@ -51,10 +51,11 @@ export const CTX = { enums: ENUMS, countries: COUNTRIES };
 
 /** 13 client steps (Form.md). Each lists canonical keys in display order. */
 export const STEPS = [
+  // Step 1 identifies who is filling the form; from here on every completed step is saved as a draft.
+  { id: 'contact', he: 'פרטים ליצירת קשר', en: 'Your contact details', keys: ['first_name', 'last_name', 'mobile', 'email', 'wa_opt_in'] },
   { id: 'track', he: 'בחירת מסלול', en: 'Choose a track', keys: ['project', 'track', 'amount'] },
-  { id: 'personal', he: 'פרטים אישיים', en: 'Personal details', keys: ['first_name', 'last_name', 'full_name', 'id_number', 'birth_date', 'gender', 'marital_status'] },
+  { id: 'personal', he: 'פרטים אישיים', en: 'Personal details', keys: ['full_name', 'id_number', 'birth_date', 'gender', 'marital_status'] },
   { id: 'background', he: 'לידה, אזרחות ועיסוק', en: 'Birth, citizenship and occupation', keys: ['birth_place', 'citizenships', 'occupation'] },
-  { id: 'contact', he: 'פרטי קשר', en: 'Contact details', keys: ['email', 'mobile', 'wa_opt_in'] },
   { id: 'address', he: 'כתובת מגורים', en: 'Residential address', keys: ['street', 'entrance', 'floor', 'flat', 'city', 'postal_code', 'country'] },
   { id: 'passport', he: 'דרכון', en: 'Passport', keys: ['passport_first', 'passport_last', 'passport_number', 'passport_country', 'passport_issue', 'passport_expiry', 'passport_file'] },
   { id: 'bank', he: 'חשבון בנק להחזר', en: 'Bank account for repayment', keys: ['account_holder', 'bank_country', 'bank_choice', 'bank_name', 'bank_code', 'branch', 'account_number', 'iban', 'bic'] },
@@ -141,6 +142,8 @@ export function formatValue(key: string, v: any, lang: 'he' | 'en'): string {
  * Build {targetName: display string} for the whole document.
  * enOverrides: separately approved English spellings for the English section (no invented transliteration).
  */
+export const signedDateIsSendDate = () => (settings.signature?.signed_date_mode || 'send_date') === 'send_date';
+
 export function buildRendered(data: any, opts: { enOverrides?: Record<string, { value: string; approved: boolean }>; approvedDateIL?: string }) {
   const eff = effective(FIELDS, data);
   const out: Record<string, string> = {};
@@ -151,7 +154,9 @@ export function buildRendered(data: any, opts: { enOverrides?: Record<string, { 
       let val = '';
       if (key === 'officer') val = lang === 'he' ? `${officer.name_he}, ${officer.role_he}` : `${officer.name_en}, ${officer.role_en}`;
       else if (key === 'approved_date') val = opts.approvedDateIL || '';
-      else if (['application_id', 'signature', 'signed_date', 'officer_signature'].includes(key)) val = '';
+      // the investor's signing date defaults to the day the document is sent (approved) for signature
+      else if (key === 'signed_date') val = signedDateIsSendDate() ? opts.approvedDateIL || '' : '';
+      else if (['application_id', 'signature', 'officer_signature'].includes(key)) val = '';
       else if (key in eff) {
         const ov = lang === 'en' ? opts.enOverrides?.[key] : undefined;
         val = ov && ov.approved && ov.value ? ov.value : formatValue(key, eff[key], lang);
@@ -171,8 +176,9 @@ export function dataHash(data: any) {
 /** Rows for the internal review table: [key, label_he, value] */
 export function reviewRows(data: any) {
   const eff = effective(FIELDS, data);
-  const rows: { key: string; label: string; value: string }[] = [];
+  const rows: { key: string; label: string; value: string; section?: string }[] = [];
   for (const s of STEPS) for (const k of s.keys) {
+    if (k === s.keys[0]) rows.push({ key: '', label: '', value: '', section: s.he });
     if (k === 'passport_file') { rows.push({ key: k, label: FIELDS[k].labels.he, value: data.passport_file ? 'הועלה (מסמך פרטי, צפייה בממשק בלבד)' : 'לא הועלה (לא חובה)' }); continue; }
     if (!(k in eff)) continue;
     const def = FIELDS[k];

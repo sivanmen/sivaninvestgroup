@@ -144,7 +144,7 @@ def cmd_render(job):
             if pno + 1 != t["page"] or max(abs(a - b) for a, b in zip(wrect, t["rect"])) > 0.05:
                 errors.append({"code": "RECT_MISMATCH", "key": key, "target": name})
                 continue
-            if fdef["format"] in ("signature",) or key == "signed_date":
+            if fdef["format"] in ("signature",) or (key == "signed_date" and rendered.get(name) in (None, "")):
                 anchors.append({"name": name, "key": key, "page": t["page"], "lang": t["lang"], "rect": t["rect"],
                                 "type": "Signature" if key == "signature" else "Date"})
                 continue
@@ -207,7 +207,7 @@ def cmd_mock_sign(job):
         r = pymupdf.Rect(a["rect"])
         if a["type"] == "Signature":
             page.insert_image(fit_rect(r, gw, gh, 0.9), stream=sig_png, keep_proportion=True)
-        else:
+        elif job.get("signed_date"):   # empty when the date was already printed at issue (signing date = send date)
             draw_value(page, r, job["signed_date"], a["lang"] == "he")
     doc.set_metadata({"title": "HARMONY application (signed - MOCK provider)", "producer": "MOCK provider - not a real signature",
                       "keywords": f"mock-envelope:{job.get('envelope_id', '')}"})

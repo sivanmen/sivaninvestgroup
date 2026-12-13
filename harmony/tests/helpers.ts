@@ -34,7 +34,7 @@ export const mod = {
   wa: await import('../src/adapters/whatsapp.ts'),
   storage: await import('../src/lib/storage.ts'),
 };
-await mod.db.pool.exec(fs.readFileSync(path.join(ROOT, 'migrations', '001_init.sql'), 'utf8'));   // fresh schema
+for (const f of fs.readdirSync(path.join(ROOT, 'migrations')).filter((x) => x.endsWith('.sql')).sort()) await mod.db.pool.exec(fs.readFileSync(path.join(ROOT, 'migrations', f), 'utf8'));   // fresh schema, every migration in order
 export const app = await mod.server.build();
 await app.listen({ port: PORT, host: '127.0.0.1' });
 
