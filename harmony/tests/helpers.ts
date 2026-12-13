@@ -1,4 +1,4 @@
-// Test harness: isolated DB (harmony_test) + isolated PRIVATE_DIR + in-process server on :8799.
+// Test harness: isolated SQLite DB + isolated PRIVATE_DIR + in-process server on :8799.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,7 @@ export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname)
 const PRIV = fs.mkdtempSync(path.join(os.tmpdir(), 'harmony-test-'));
 const PORT = 8799;
 Object.assign(process.env, {
-  NODE_ENV: 'test', DATABASE_URL: process.env.TEST_DATABASE_URL || 'postgres://harmony:harmony_local_dev@127.0.0.1:5432/harmony_test',
+  NODE_ENV: 'test', DATABASE_URL: 'sqlite:' + path.join(PRIV, 'db', 'test.db'),
   PRIVATE_DIR: PRIV, DATA_KEY: crypto.randomBytes(32).toString('base64'), APP_SECRET: crypto.randomBytes(32).toString('hex'),
   DISPATCH_TOKEN: 'test-dispatch-token-0123456789', PUBLIC_BASE_URL: `http://127.0.0.1:${PORT}`, ALLOW_MOCK_PROVIDER: '1', HARMONY_TEST_CLOCK: '1', LOG_LEVEL: 'warn', HARMONY_RATE_LIMIT: 'off',
 });
@@ -21,9 +21,6 @@ conf.reconcile_minutes = 0;
 fs.writeFileSync(path.join(PRIV, 'Config.json'), JSON.stringify(conf));
 execFileSync('python3', ['-I', path.join(ROOT, 'tools', 'make_demo_assets.py'), path.join(PRIV, 'assets')]);
 
-// fresh schema
-execFileSync('psql', [process.env.DATABASE_URL!, '-q', '-c', 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'], { stdio: 'ignore' });
-execFileSync('psql', [process.env.DATABASE_URL!, '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(ROOT, 'migrations', '001_init.sql')], { stdio: 'ignore' });
 
 export const BASE = `http://127.0.0.1:${PORT}`;
 export const PRIVATE_DIR = PRIV;
@@ -37,6 +34,7 @@ export const mod = {
   wa: await import('../src/adapters/whatsapp.ts'),
   storage: await import('../src/lib/storage.ts'),
 };
+await mod.db.pool.exec(fs.readFileSync(path.join(ROOT, 'migrations', '001_init.sql'), 'utf8'));   // fresh schema
 export const app = await mod.server.build();
 await app.listen({ port: PORT, host: '127.0.0.1' });
 

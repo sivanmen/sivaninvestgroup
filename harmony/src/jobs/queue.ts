@@ -1,5 +1,5 @@
-// Outbox queue: unique dedupe key, atomic claim with lease (SKIP LOCKED), exponential backoff,
-// blocked/dead states, and a single scheduler guaranteed by a Postgres advisory lock.
+// Outbox queue: unique dedupe key, atomic claim with lease (one UPDATE ... RETURNING under SQLite's write lock),
+// exponential backoff, blocked/dead states, and a single scheduler guaranteed by a leased row in `locks`.
 import { pool, q, audit } from '../lib/db.ts';
 import { settings } from '../config.ts';
 
@@ -64,10 +64,9 @@ export async function fail(job: any, owner: string, err: any) {
 
 /** Run fn only if this process holds the single global scheduler lock. */
 export async function withSchedulerLock<T>(fn: () => Promise<T>): Promise<T | null> {
-  const c = await pool.connect();
-  try {
-    const r = await c.query('SELECT pg_try_advisory_lock(727001) AS ok');
-    if (!r.rows[0].ok) return null;
-    try { return await fn(); } finally { await c.query('SELECT pg_advisory_unlock(727001)'); }
-  } finally { c.release(); }
+  const owner = `${process.pid}-${Math.random().toString(36).slice(2)}`;
+  const got = await q(`INSERT INTO locks(name, owner, until) VALUES ('scheduler', $1, now() + interval '300 seconds')
+    ON CONFLICT (name) DO UPDATE SET owner=EXCLUDED.owner, until=EXCLUDED.until WHERE locks.until < now() RETURNING owner`, [owner]);
+  if (got[0]?.owner !== owner) return null;   // another process holds a live lease
+  try { return await fn(); } finally { await q("DELETE FROM locks WHERE name='scheduler' AND owner=$1", [owner]); }
 }

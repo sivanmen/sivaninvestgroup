@@ -16,8 +16,10 @@ import mockRoutes from './routes/mock.ts';
 import { dispatchOnce } from './jobs/worker.ts';
 import { dispatchEnabled } from './routes/internal.ts';
 
-export async function build() {
-  const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info', redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers.token', 'req.headers["x-csrf"]'] },
+/** stripBase: when a host proxy (Passenger sub-URI) strips '/harmony-api', put it back so routes stay identical. */
+export async function build(opts: { stripBase?: boolean } = {}) {
+  const app = Fastify({
+    ...(opts.stripBase ? { rewriteUrl: (req: any) => (/^\/harmony-/.test(req.url || '') ? req.url : '/harmony-api' + (String(req.url || '/').startsWith('/') ? req.url : '/' + req.url)) } : {}), logger: { level: process.env.LOG_LEVEL || 'info', redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers.token', 'req.headers["x-csrf"]'] },
     trustProxy: true, bodyLimit: 2_000_000 });
 
   // keep the raw body for every JSON request (webhook signatures need the exact bytes)
@@ -53,9 +55,7 @@ export async function build() {
   return app;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const app = await build();
-  await app.listen({ port: cfg.port, host: cfg.host });
+function startLocalScheduler(app: any) {
   // Local scheduler ONLY when configured (never together with n8n): same logic as /internal/dispatch.
   if (settings.scheduler === 'local') {
     setInterval(async () => {
@@ -65,3 +65,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     app.log.info('local scheduler active (scheduler=local)');
   }
 }
+
+/** Standalone (node src/server.ts): Fastify listens itself. */
+export async function start() {
+  const app = await build();
+  await app.listen({ port: cfg.port, host: cfg.host });
+  startLocalScheduler(app);
+  return app;
+}
+
+/** Hosted under Passenger / LiteSpeed lsnode: the host hooks server.listen(), so pass it a plain port. */
+export async function startHosted() {
+  const app = await build({ stripBase: true });
+  await app.ready();
+  app.server.listen(process.env.PORT || cfg.port);
+  app.log.info('harmony started (hosted)');
+  startLocalScheduler(app);
+  return app;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await start();

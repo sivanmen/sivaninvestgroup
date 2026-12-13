@@ -1,6 +1,6 @@
 # HARMONY · Digital Onboarding V2
 
-מערכת עצמאית (Node 22 + Fastify + PostgreSQL + PyMuPDF) לטופס ההצטרפות, ממשק ניהול, הפקה לחתימה, חתימה, אימות וארכוב.
+מערכת עצמאית (Node 22/24 + Fastify + SQLite (node:sqlite) + PyMuPDF) לטופס ההצטרפות, ממשק ניהול, הפקה לחתימה, חתימה, אימות וארכוב.
 לא נוגעת ב־WordPress. נתיבים: `/harmony-application/`, `/harmony-admin/`, `/harmony-api/`.
 
 | מסמך | תוכן |
@@ -15,7 +15,7 @@
 ```bash
 npm ci && pip install -r requirements.txt
 npm run verify                                        # בדיקת מיפוי 218 השדות
-node --test --test-concurrency=1 tests/flow.test.ts   # 15 בדיקות מקצה לקצה (DB בדיקות מקומי)
+node --test --test-concurrency=1 tests/flow.test.ts   # 15 בדיקות מקצה לקצה (קובץ SQLite זמני)
 HARMONY_ENV_FILE=/path/outside/repo/.env node src/server.ts
 ```
 

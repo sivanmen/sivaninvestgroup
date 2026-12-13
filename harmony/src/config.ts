@@ -34,14 +34,15 @@ function req(name: string, fallback?: string) {
 export const cfg = {
   port: +(env.PORT || 8787),
   host: env.HOST || '127.0.0.1',
-  databaseUrl: req('DATABASE_URL'),
+  databaseUrl: env.DATABASE_URL || 'sqlite:' + path.join(PRIVATE_DIR, 'db', 'harmony.db'),
   dataKey: Buffer.from(req('DATA_KEY'), 'base64'),
   appSecret: req('APP_SECRET'),
   dispatchToken: env.DISPATCH_TOKEN || '',
   python: env.PYTHON_BIN || 'python3',
   publicBase: (env.PUBLIC_BASE_URL || settings.public_base_url).replace(/\/$/, ''),
   allowMock: env.ALLOW_MOCK_PROVIDER === '1',
-  production: env.NODE_ENV === 'production',
+  // HARMONY_ENV wins over NODE_ENV: a host (e.g. Passenger) may force NODE_ENV=production on a staging install.
+  production: (env.HARMONY_ENV || env.NODE_ENV) === 'production',
   resendKey: env.RESEND_API_KEY || '',
   wa: { phoneNumberId: env.WA_PHONE_NUMBER_ID || '', token: env.WA_ACCESS_TOKEN || '' },
   powerdoc: {

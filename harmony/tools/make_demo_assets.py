@@ -5,7 +5,7 @@ import os, sys
 from PIL import Image, ImageDraw, ImageFont
 out = sys.argv[1] if len(sys.argv) > 1 else "private-demo"
 os.makedirs(out, exist_ok=True)
-F = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pdf", "fonts", "LiberationSans-Bold.ttf")  # shipped with the app
 # stamp: round seal, transparent background, with margins (to test alpha trim)
 s = Image.new("RGBA", (700, 700), (0, 0, 0, 0)); d = ImageDraw.Draw(s)
 c = (31, 58, 120, 210)

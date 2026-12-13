@@ -231,7 +231,7 @@ export async function dispatchOnce(limit = settings.jobs.batch) {
     let ok = 0, failed = 0;
     const last = await one("SELECT value FROM settings WHERE key='last_reconcile'");
     if (!last || Date.now() - Date.parse(last.value) > settings.reconcile_minutes * 60000) {
-      await q("INSERT INTO settings(key,value) VALUES ('last_reconcile', to_jsonb(now()::text)) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value");
+      await q("INSERT INTO settings(key,value) VALUES ('last_reconcile', json_quote(now())) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value");
       await reconcileOpenEnvelopes().catch(() => {});
     }
     const jobs = await claim(OWNER, limit);

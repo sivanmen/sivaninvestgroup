@@ -150,7 +150,7 @@ export default async function publicRoutes(app: FastifyInstance) {
       }
       // signed copy: short-lived single-use download ticket
       const dl = randomToken(24);
-      await q(`UPDATE secure_links SET meta = meta || jsonb_build_object('dl_hash', $2::text, 'dl_exp', (now() + interval '5 minutes')::text) WHERE id=$1`, [l.id, tokenHash(dl)]);
+      await q(`UPDATE secure_links SET meta = json_set(meta, '$.dl_hash', $2, '$.dl_exp', now() + interval '5 minutes') WHERE id=$1`, [l.id, tokenHash(dl)]);
       return { download: `/harmony-api/gateway/${req.params.token}/download/${dl}` };
     } catch (e) { return sendError(reply, e); }
   });
@@ -160,7 +160,7 @@ export default async function publicRoutes(app: FastifyInstance) {
       const l = await linkFor(req.params.token);
       const m = l.meta || {};
       if (l.purpose !== 'signed_copy' || !m.dl_hash || !safeEqual(m.dl_hash, tokenHash(req.params.dl)) || Date.parse(m.dl_exp) < Date.now()) throw new HttpError(410, 'download_expired');
-      await q(`UPDATE secure_links SET meta = meta - 'dl_hash' WHERE id=$1`, [l.id]);  // single use
+      await q(`UPDATE secure_links SET meta = json_remove(meta, '$.dl_hash') WHERE id=$1`, [l.id]);  // single use
       const doc = await one("SELECT * FROM documents WHERE application_id=$1 AND kind='signed' ORDER BY created_at DESC LIMIT 1", [l.application_id]);
       if (!doc) throw new HttpError(404, 'not_found');
       await audit(pool, l.application_id, 'client', 'signed_copy_downloaded', {}, req.ip);

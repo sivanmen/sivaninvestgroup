@@ -94,7 +94,7 @@ export default async function adminRoutes(app: FastifyInstance) {
       const history = revs.filter((r: any) => r.rev > 1).map((r: any) => ({ rev: r.rev, at: r.created_at, reason: r.reason, keys: r.changed_keys, detail: r.change_enc ? decrypt(r.change_enc) : null }));
       const docs = await q('SELECT id, revision, kind, sha256, size_bytes, mime, created_at FROM documents WHERE application_id=$1 ORDER BY created_at', [a.id]);
       const envs = await q('SELECT id, revision, provider, provider_envelope_id, status, created_at, completed_at, revoked_at, issued_sha256, signed_sha256 FROM envelopes WHERE application_id=$1 ORDER BY created_at', [a.id]);
-      const actions = envs.length ? await q('SELECT envelope_id, page, action, at FROM page_actions WHERE envelope_id = ANY($1) ORDER BY page', [envs.map((e: any) => e.id)]) : [];
+      const actions = envs.length ? await q('SELECT envelope_id, page, action, at FROM page_actions WHERE envelope_id IN (SELECT value FROM json_each($1)) ORDER BY page', [envs.map((e: any) => e.id)]) : [];
       const jobs = await q('SELECT id, revision, job, channel, recipient_id, status, attempts, run_at, last_error, provider_ref, updated_at, done_at FROM outbox WHERE application_id=$1 ORDER BY id', [a.id]);
       const approvals = await q('SELECT id, revision, status, approved_at, approved_date_il, preview_hash FROM approvals WHERE application_id=$1 ORDER BY approved_at', [a.id]);
       const blockers = await issueBlockers(a, cur);

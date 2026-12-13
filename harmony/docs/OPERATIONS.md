@@ -7,7 +7,7 @@
 | `/harmony-application/` | טופס הלקוח: 13 שלבים, עברית/אנגלית, מותאם לנייד. אימות מייל ונייד בקוד חד־פעמי, העלאת דרכון, קבלה עם מספר אסמכתה. |
 | `/harmony-application/sign.html#t=…` | שער מאובטח לקישורים שנשלחים ללקוח. קוד חד־פעמי לנייד, ואז מעבר לחתימה או הורדת העותק החתום. |
 | `/harmony-admin/` | ממשק הניהול: כניסה בסיסמה ובקוד TOTP, רשימת בקשות, עריכה עם גרסאות, תצוגה מקדימה, "הפק לחתימה", ביטול, תור משלוחים ויומן פעולות. |
-| `/harmony-api/` | השרת (Node 22 + PostgreSQL + Python/PyMuPDF). |
+| `/harmony-api/` | השרת (Node 22/24 + SQLite + Python/PyMuPDF). |
 
 השרת עומד בפני עצמו. אין תלות ב־WordPress, ב־Elementor או בתוספים, והוא לא משנה את האתר הקיים.
 
@@ -59,15 +59,26 @@ npm start
 
 ```bash
 npm run verify       # מבנה ה־PDF והמיפוי (218 שדות)
-npm test             # מחזור חיים מלא מול ספק דמה (מסד נתונים harmony_test)
+npm test             # מחזור חיים מלא מול ספק דמה (קובץ SQLite זמני)
 npm run typecheck
 ```
 
-## סביבת בדיקות ב־Railway (staging)
+## סביבת בדיקות על JetServer (staging), תחת sivaninvestgroup.com
 
-- פרויקט נפרד `harmony-onboarding-staging` (לא נוגע בפרויקט "Harmony - investments system").
-- כתובת: `https://harmony-staging.up.railway.app/harmony-application/` · ניהול: `/harmony-admin/`.
-- נבנה מ־`harmony/Dockerfile`, ענף `claude/ecstatic-lovelace-uar6mk`; כל push מפעיל פריסה מחדש.
-- `scripts/railway-start.sh` פועל רק כש־`ALLOW_MOCK_PROVIDER=1` ו־`NODE_ENV` אינו production. מפתחות ההצפנה נוצרים פעם אחת בכונן הפרטי `/data` ולא נשמרים במשתנים, ב־Git או בלוגים.
-- כל הערוצים במצב דמו. בממשק הניהול, בטבלת המשלוחים, הכפתור "הצגת ההודעה (דמו)" מציג את המייל או הודעת ה־WhatsApp שהיו נשלחים, כולל קישור החתימה של הלקוח.
-- עצירה מיידית: Railway → השירות harmony → Remove deployment, או מחיקת הפרויקט כולו.
+האתר וה־WordPress הקיימים לא משתנים. נוספו רק תיקיות חדשות:
+
+| מיקום בשרת | תוכן | ציבורי? |
+|---|---|---|
+| `~/sivaninvestgroup.com/harmony-application/`, `harmony-admin/`, `harmony-shared/` | קבצי HTML/JS/CSS בלבד, עם `.htaccess` משלהם (CSP, noindex, בלי cache) | כן |
+| `/harmony-api/` | אפליקציית Node (CloudLinux Node.js selector / Passenger), קובץ הפעלה `app.cjs` | כן (API בלבד) |
+| `~/harmony-app/` | קוד השרת, ‎`.venv` של Python לרנדור ה־PDF | לא, מחוץ לשורש |
+| `~/harmony-private/` | ‎`.env` (מפתחות שנוצרו בשרת), `Config.json`, נכסי דמו, מסד SQLite, מסמכים | לא, chmod 700 |
+
+- התקנה ועדכון: מעלים את הקוד ל־`~/harmony-app` ומריצים `sh deploy/jetserver/setup.sh`. הסקריפט אידמפוטנטי ופועל רק כש־`HARMONY_ENV=staging` ו־`ALLOW_MOCK_PROVIDER=1`.
+- המטמון: LiteSpeed מגדיר לקבצים סטטיים מטמון דפדפן של חודש ברמת השרת. לכן דפי ה־HTML מוגשים דרך `harmony-page.php` שבאותה תיקייה (no-store), וקישורי JS/CSS מקבלים `?v=<hash>` בכל פריסה (`deploy/jetserver/version_assets.py`).
+- חומת האש של האחסון חוסמת גוף בקשה בינארי, ולכן העלאת קבצים נעשית ב־base64.
+- הסודות לא עוברים במשתני הסביבה של ה־selector, כי שם הם גלויים בממשק. `app.cjs` טוען את `~/harmony-private/.env`.
+- `HARMONY_ENV` גובר על `NODE_ENV`, כי Passenger מגדיר `NODE_ENV=production` גם בהתקנת בדיקות.
+- תזמון: `scheduler: "local"` בתוך התהליך, וגיבוי ב־cron של `scripts/dispatch-once.ts`. נעילת `locks` במסד מונעת ריצה כפולה. ה־workflow ב־n8n נשאר כבוי.
+- כל הערוצים במצב דמו. בממשק הניהול, בטבלת המשלוחים, הכפתור "הצגת ההודעה (דמו)" מציג את המייל או הודעת ה־WhatsApp שהיו נשלחים.
+- עצירה מיידית: cPanel → Setup Node.js App → `harmony-app` → Stop, או מחיקת התיקיות `harmony-application`, `harmony-admin` ו־`harmony-shared`.
