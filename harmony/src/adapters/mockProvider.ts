@@ -98,7 +98,7 @@ export class MockSignatureAdapter implements SignatureAdapter {
       signedAreas: (b.actions || []).map((p: number) => ({ page: p, type: 'Signature', hasValue: true })), audit: [], signedDate: b.signed_date };
   }
 
-  async verify(ev: ProviderEvent) { return this.statusOf(ev.providerEnvelopeId); }
+  async verify(ev: ProviderEvent, _anchors?: unknown) { return this.statusOf(ev.providerEnvelopeId); }
   private statusOf(id: string) {
     const e = load(id); if (!e) throw new Error('MOCK_NOT_FOUND');
     return { status: e.status, signedPages: [...new Set(e.actions.map((a) => a.page))].sort((a, b) => a - b), signerEmail: e.client.email, signerPhone: e.client.phone,

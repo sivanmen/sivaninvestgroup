@@ -146,6 +146,7 @@ def cmd_render(job):
                 continue
             if fdef["format"] in ("signature",) or (key == "signed_date" and rendered.get(name) in (None, "")):
                 anchors.append({"name": name, "key": key, "page": t["page"], "lang": t["lang"], "rect": t["rect"],
+                                "pw": round(doc[pno].rect.width, 3), "ph": round(doc[pno].rect.height, 3),
                                 "type": "Signature" if key == "signature" else "Date"})
                 continue
             if key == "officer_signature":

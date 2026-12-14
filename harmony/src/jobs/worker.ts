@@ -129,7 +129,7 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
     const snap = decrypt(approval.snapshot_enc);
     const ev: ProviderEvent = job.payload.event ? { ...job.payload.event, createdAt: new Date(job.payload.event.createdAt) } : ({ providerEnvelopeId: env.provider_envelope_id } as any);
     const adapter = signatureAdapter();
-    const st = await adapter.verify(ev);                       // callback alone is never proof
+    const st = await adapter.verify(ev, Array.isArray(env.anchors) ? env.anchors : JSON.parse(env.anchors || '[]')); // callback alone is never proof
     const all14 = Array.from({ length: 14 }, (_, i) => i + 1).every((p) => st.signedPages.includes(p));
     if (st.status !== 'completed' || !all14) throw new Blocked(`not_fully_signed:${st.status}:${st.signedPages.length}/14`);
     if (st.signerEmail && st.signerEmail.toLowerCase() !== String(snap.data.email).toLowerCase()) throw new Blocked('signer_identity_mismatch');

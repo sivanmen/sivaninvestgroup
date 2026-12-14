@@ -10,7 +10,16 @@
 import { cfg, settings } from '../config.ts';
 import { safeEqual } from '../lib/crypto.ts';
 
-export type Anchor = { name: string; key: string; page: number; lang: string; rect: number[]; type: 'Signature' | 'Date' };
+export type Anchor = { name: string; key: string; page: number; lang: string; rect: number[]; type: 'Signature' | 'Date'; pw?: number; ph?: number };
+
+/** PowerDoc area position = percent of the rendered page, origin top-left (observed in GET /api/v1/submission/{id}:
+ *  e.g. width 17.15, top 60.33). PDF rects from PyMuPDF are points with origin top-left, so: value / page size * 100. */
+export function percentPosition(a: Anchor) {
+  const pw = a.pw || 594.96, ph = a.ph || 841.92;
+  const [x0, y0, x1, y1] = a.rect;
+  const r = (v: number) => Math.round(v * 10000) / 10000;
+  return { width: r(((x1 - x0) / pw) * 100), height: r(((y1 - y0) / ph) * 100), top: r((y0 / ph) * 100), left: r((x0 / pw) * 100) };
+}
 export type CreateReq = {
   envelopeId: string; revision: number; pdf: Buffer; anchors: Anchor[];
   client: { name: string; email: string; phone: string; lang: 'he' | 'en' };
@@ -31,12 +40,51 @@ export interface SignatureAdapter {
   createEnvelope(r: CreateReq): Promise<{ providerEnvelopeId: string; signingLink: string }>;
   revoke(providerEnvelopeId: string): Promise<void>;
   parseCallback(headers: Record<string, any>, raw: Buffer): ProviderEvent; // throws on invalid signature
-  verify(ev: ProviderEvent): Promise<VerifiedState>;                    // re-check with the provider API
+  verify(ev: ProviderEvent, anchors?: Anchor[]): Promise<VerifiedState>; // re-check with the provider API
   fetchSigned(ev: ProviderEvent): Promise<{ pdf: Buffer; evidence: Buffer | null }>;
   status(providerEnvelopeId: string): Promise<VerifiedState | null>;   // reconciliation (null = unsupported)
 }
 
 export class ProviderUnknownResult extends Error {}
+
+/** The live API answers the signed-document route with JSON: a string holding the PDF in base64
+ *  ("JVBERi0..."). Accept that, an object wrapping such a string, or a raw PDF body. */
+export function decodeSignedDocument(raw: Buffer, contentType: string): Buffer {
+  if (raw.subarray(0, 5).toString('latin1') === '%PDF-') return raw;
+  let j: any;
+  try { j = JSON.parse(raw.toString('utf8')); } catch { throw new Error('POWERDOC_DOWNLOAD_UNREADABLE:' + contentType.slice(0, 40)); }
+  const str = typeof j === 'string' ? j : j && typeof j === 'object' ? Object.values(j).find((v) => typeof v === 'string' && /^JVBER/.test(v)) : undefined;
+  if (typeof str !== 'string') throw new Error('POWERDOC_DOWNLOAD_NO_DOCUMENT');
+  return Buffer.from(str.replace(/^data:application\/pdf;base64,/, ''), 'base64');
+}
+
+
+/** Recursively lower-case the first letter of every object key (PascalCase -> camelCase). */
+export function camelKeys(v: any): any {
+  if (Array.isArray(v)) return v.map(camelKeys);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k.charAt(0).toLowerCase() + k.slice(1), camelKeys(x)]));
+  return v;
+}
+/** PowerDoc timestamps carry no offset and are Israel local time ("2026-12-14T09:09:17.743"). Explicit offsets are kept. */
+export function israelLocalToDate(s: string): Date {
+  const t = s.trim().replace(' ', 'T');
+  if (!t) return new Date(NaN);
+  if (/[zZ]$|[+-]\d\d:?\d\d$/.test(t)) return new Date(t);
+  const asUtc = new Date(t + 'Z');
+  // offset of Asia/Jerusalem at that moment (+02:00 winter, +03:00 summer)
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const parts = Object.fromEntries(fmt.formatToParts(asUtc).map((p) => [p.type, p.value]));
+  const local = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  const offset = local - Math.floor(asUtc.getTime() / 1000) * 1000;
+  return new Date(asUtc.getTime() - offset);
+}
+
+
+/** Label shown to the signer above each area (never the technical anchor name). */
+export function areaLabel(a: Anchor, lang: string) {
+  if (a.type === 'Date') return lang === 'he' ? `תאריך חתימה · עמוד ${a.page}` : `Signing date · page ${a.page}`;
+  return lang === 'he' ? `חתימת המשקיע · עמוד ${a.page} מתוך 14` : `Investor signature · page ${a.page} of 14`;
+}
 
 // ---------------------------------------------------------------------------------------------
 export class PowerDocAdapter implements SignatureAdapter {
@@ -50,7 +98,7 @@ export class PowerDocAdapter implements SignatureAdapter {
     link_under_our_control: 'documented',              // allowSend=false + target "Link" returns the link
     fourteen_page_actions: 'documented',               // 14 Signature areas, must=true, one per page
     no_auto_copy_signature: 'documented',              // copySignDescription not sent -> CopySign disabled
-    system_signed_dates: 'unverified',                 // Date area auto-fill with completion date not documented
+    system_signed_dates: 'unverified',                 // not needed in signed_date_mode=send_date (date drawn into the PDF)                 // Date area auto-fill with completion date not documented
     progress_counter_0_14: 'unverified',               // provider UI counter not documented
     cancel: 'documented',                              // PUT /submission/block/{id}
     callback_authentication: 'documented',             // static "token" header only (no HMAC) -> compensated, see webhooks
@@ -83,11 +131,15 @@ export class PowerDocAdapter implements SignatureAdapter {
     return j;
   }
 
-  /** Positions: per best practice, copy area positions from a template built in the PowerDoc UI
-   *  (displayName must equal our anchor name). Without it we refuse to send rather than guess units. */
-  async areaPositions(): Promise<Record<string, any>> {
+  /** Positions: if area_template_id is set, copy them from that template (displayName = anchor name).
+   *  Otherwise compute them from the PDF anchors in PowerDoc's percent units (see percentPosition). */
+  async areaPositions(anchors: Anchor[] = []): Promise<Record<string, any>> {
     const tid = settings.signature.powerdoc.area_template_id;
-    if (!tid) throw new Error('BLOCKED: signature.powerdoc.area_template_id not set (create template with 14 Signature + 6 Date areas named like the anchors)');
+    if (!tid) {
+      const out: Record<string, any> = {};
+      for (const a of anchors) out[a.name] = { position: percentPosition(a), type: a.type };
+      return out;
+    }
     const s = await this.call('GET', `/api/v1/submission/${encodeURIComponent(tid)}`);
     const out: Record<string, any> = {};
     for (const p of s.pages || []) for (const a of p.areas || []) if (a.displayName) out[a.displayName] = { pageId: p.id, position: a.position, type: a.type };
@@ -95,7 +147,7 @@ export class PowerDocAdapter implements SignatureAdapter {
   }
 
   async createEnvelope(r: CreateReq) {
-    const pos = await this.areaPositions();
+    const pos = await this.areaPositions(r.anchors);
     const pages: any[] = [];
     let areaId = 10000;
     for (const a of r.anchors) {
@@ -104,8 +156,9 @@ export class PowerDocAdapter implements SignatureAdapter {
       let page = pages.find((x) => x.id === a.page - 1);
       if (!page) { page = { id: a.page - 1, areas: [] }; pages.push(page); }
       page.areas.push({
-        id: areaId++, displayName: a.name, value: null, type: a.type, must: true, forAccountOnly: false,
-        description: a.type === 'Signature' ? (r.client.lang === 'he' ? `חתימה · עמוד ${a.page} מתוך 14` : `Signature · page ${a.page} of 14`) : '',
+        // displayName is what the signer sees above the box; positions are matched by a.name, not by this label
+        id: areaId++, displayName: areaLabel(a, r.client.lang), value: null, type: a.type, must: true, forAccountOnly: false,
+        description: '', // a description opens an extra "אישור" step on every page; the label already says "page N of 14"
         position: p.position, priority: a.page,
       });
     }
@@ -137,23 +190,32 @@ export class PowerDocAdapter implements SignatureAdapter {
   parseCallback(headers: Record<string, any>, raw: Buffer): ProviderEvent {
     const tok = String(headers['token'] || '');
     if (!cfg.powerdoc.callbackToken || !safeEqual(tok, cfg.powerdoc.callbackToken)) throw new Error('bad_callback_token');
-    const b = JSON.parse(raw.toString('utf8'));
+    // Live payloads use PascalCase keys (Event, SubmissionId, CustomerRequestId, Data[].ElementType ...) while the
+    // docs show camelCase: normalise every key to camelCase so both shapes parse the same way.
+    const b = camelKeys(JSON.parse(raw.toString('utf8')));
     const ev = String(b.event || '').toLowerCase();
     const type = ev.startsWith('signed') ? 'signed' : ev === 'blocked' ? 'blocked' : ev === 'opened' || ev === 'reopened' ? 'opened' : ev === 'submit' ? 'submitted' : 'other';
     const audits = Array.isArray(b.audit) ? b.audit : b.audit ? [b.audit] : [];
-    const created = new Date(String(b.created || '').replace(' ', 'T') + (/[zZ+]/.test(String(b.created)) ? '' : '+02:00'));
     return {
       eventId: `pd:${b.submissionId}:${b.event}:${b.created}:${audits.map((a: any) => a.id).join(',')}`,
-      type: type as any, providerEnvelopeId: b.submissionId, ref: b.customerRequestId, revision: b.customerRequestAddId, createdAt: created,
+      type: type as any, providerEnvelopeId: b.submissionId, ref: b.customerRequestId || b.callbackId, revision: b.customerRequestAddId ?? b.callbackAddId ?? '', createdAt: israelLocalToDate(String(b.created || '')),
       signedAreas: (b.data || []).map((d: any) => ({ page: -1, type: d.elementType, hasValue: !!d.value, id: d.id })),
       audit: audits, documentToken: b.documentList?.[0]?.documentToken, signerEmail: b.email, signerPhone: b.phone,
     };
   }
 
-  async verify(ev: ProviderEvent): Promise<VerifiedState> {
+  async verify(ev: ProviderEvent, anchors: Anchor[] = []): Promise<VerifiedState> {
     // No status route is documented. Verification = authenticated download succeeds (fetchSigned) +
     // 14 Signature areas carry values + audit shows Sign actions on all 14 pages.
-    const pages = [...new Set(ev.audit.filter((a: any) => /sign/i.test(a.action) && a.PageId !== undefined).map((a: any) => Number(a.PageId ?? a.pageId) + 1))].sort((a, b) => a - b);
+    // Page of a Sign action: from its AreaId (createEnvelope numbers areas 10000+i in anchor order), else from
+    // PageId, which the live audit reports 1-based (area 10000 on the first page -> PageId 1).
+    const pageOf = (a: any) => {
+      const area = Number(a.areaId ?? a.AreaId);
+      if (anchors.length && Number.isInteger(area) && anchors[area - 10000]) return anchors[area - 10000].page;
+      const pid = a.pageId ?? a.PageId;
+      return pid === undefined || pid === null ? null : Number(pid);
+    };
+    const pages = [...new Set(ev.audit.filter((a: any) => /^sign$/i.test(String(a.action))).map(pageOf).filter((x: any) => x !== null && x >= 1 && x <= 14))].sort((a: any, b: any) => a - b) as number[];
     const signedAreas = ev.signedAreas.filter((a) => /signature/i.test(a.type) && a.hasValue).length;
     return { status: ev.type === 'signed' && signedAreas >= 14 ? 'completed' : ev.type, signedPages: pages, signerEmail: ev.signerEmail, signerPhone: ev.signerPhone, evidence: { audit: ev.audit, signedAreas } };
   }
@@ -161,8 +223,14 @@ export class PowerDocAdapter implements SignatureAdapter {
   async fetchSigned(ev: ProviderEvent) {
     if (!ev.documentToken) throw new Error('POWERDOC_NO_DOCUMENT_TOKEN');
     const r = await fetch(this.url(`/api/v1/submission/post/document/${encodeURIComponent(ev.documentToken)}`), { headers: this.headers(), signal: AbortSignal.timeout(120000) });
-    if (!r.ok) throw new Error('POWERDOC_DOWNLOAD_' + r.status);
-    const pdf = Buffer.from(await r.arrayBuffer());
+    const raw = Buffer.from(await r.arrayBuffer());
+    if (!r.ok) {
+      let code = ''; try { code = String(JSON.parse(raw.toString('utf8')).errorCode || ''); } catch { /* not json */ }
+      // the documentToken lives 30 minutes; after that only a rePOST from the PowerDoc UI (Reports) issues a new one
+      if (code === '4099007') throw new Error('POWERDOC_DOCUMENT_TOKEN_EXPIRED: repost the signed event from PowerDoc (Reports > history > Repost)');
+      throw new Error('POWERDOC_DOWNLOAD_' + r.status + (code ? ':' + code : ''));
+    }
+    const pdf = decodeSignedDocument(raw, r.headers.get('content-type') || '');
     return { pdf, evidence: Buffer.from(JSON.stringify({ audit: ev.audit, source: 'powerdoc-callback' }, null, 1)) };
   }
 

@@ -115,3 +115,17 @@ npm run typecheck
   * סיוון מקבל מהמערכת מייל "נשלחה בקשת חתימה".
   * ללקוח לא נשלח מייל הזמנה נוסף מהמערכת.
   * הזמנת WhatsApp, אם הלקוח הסכים ו־WhatsApp מחובר, נשלחת מהמערכת שלנו, כי ב־PowerDoc אין WhatsApp.
+
+
+## PowerDoc: כלי תפעול (`scripts/powerdoc.ts`)
+הכלי משתמש רק בנתיבים המתועדים ולא מדפיס מפתחות. מריצים אותו בשרת עם `HARMONY_ENV_FILE` ו־`PRIVATE_DIR`.
+
+| פקודה | מה היא עושה |
+|---|---|
+| `check` | תיקיות וטפסים |
+| `events <EOT id>` | מאזינים רשומים |
+| `register <EOT id>` | רישום SignedWithToken / Opened / ReOpened / Blocked עם `POWERDOC_CALLBACK_TOKEN` |
+| `probe-link <envelopeId>` | קישור בדיקה ללא שליחה |
+| `block <submissionId>` | ביטול |
+
+**הפעלה חיה:** במסך "חיבורים והגדרות" ← ספק חתימה = powerdoc. לפני כן חייבים לתקן SPF/DKIM, אחרת המשקיע לא יקבל את העותק החתום במייל.

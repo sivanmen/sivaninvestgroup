@@ -373,3 +373,46 @@ test('connections: owner + fresh TOTP to change, values are never returned', asy
   // clean up the test key so later tests keep the mock mail path
   await a.req('PUT', '/harmony-api/admin/connections/secret', { name: 'RESEND_API_KEY', value: '', totp: mod.crypto.totp(issuerSecret) });
 });
+
+test('powerdoc: live PascalCase callback parses; Israel-local timestamps; areas in percent of the page', async () => {
+  const sig = await import('../src/adapters/signature.ts');
+  const cfgMod = await import('../src/config.ts');
+  const prev = cfgMod.cfg.powerdoc.callbackToken;
+  cfgMod.cfg.powerdoc.callbackToken = 'cb-test-token-' + crypto.randomBytes(8).toString('hex');
+  try {
+    const pd = new sig.PowerDocAdapter();
+    // shape observed on the live account (keys PascalCase, time without offset)
+    const body = { SubmissionId: 'ec777f1d-0000-4000-8000-000000000001', SignedFormId: 'f', Event: 'SignedWithToken', CustomerRequestId: 'env-1', CustomerRequestAddId: '2',
+      Created: '2026-12-14T09:09:17.743', Email: 'a@example.com', Phone: '0500000000',
+      Data: Array.from({ length: 14 }, (_, i) => ({ Id: 10000 + i, Value: 'data:image/png;base64,AAA', ElementType: 'Signature', DisplayName: 'x' })),
+      // live audit: PageId is 1-based, plus Open/Reopen rows and repeated Sign rows on the same area
+      Audit: [{ Id: 0, Action: 'Submit', PageId: null, AreaId: null }, { Id: 1, Action: 'Open', PageId: null, AreaId: null }, { Id: 2, Action: 'Sign', PageId: 1, AreaId: 10000 },
+        ...Array.from({ length: 14 }, (_, i) => ({ Id: 10 + i, Date: '2026-12-14T09:10:00', Action: 'Sign', PageId: i + 1, AreaId: 10000 + i }))],
+      DocumentList: [{ DocumentToken: 'doc-token' }] };
+    assert.throws(() => pd.parseCallback({ token: 'wrong' }, Buffer.from(JSON.stringify(body))), /bad_callback_token/);
+    const ev = pd.parseCallback({ token: cfgMod.cfg.powerdoc.callbackToken }, Buffer.from(JSON.stringify(body)));
+    assert.equal(ev.type, 'signed'); assert.equal(ev.ref, 'env-1'); assert.equal(ev.revision, '2'); assert.equal(ev.documentToken, 'doc-token');
+    assert.equal(ev.createdAt.toISOString(), '2026-12-14T07:09:17.743Z', 'winter: Israel = UTC+2');
+    const v = await pd.verify(ev);
+    assert.equal(v.status, 'completed'); assert.deepEqual(v.signedPages, Array.from({ length: 14 }, (_, i) => i + 1), 'PageId read 1-based');
+    const anchors = Array.from({ length: 14 }, (_, i) => ({ name: `a${i}`, key: 'signature', page: i + 1, lang: i < 7 ? 'he' : 'en', type: 'Signature' as const, rect: [0, 0, 1, 1] }));
+    assert.deepEqual((await pd.verify(ev, anchors)).signedPages, Array.from({ length: 14 }, (_, i) => i + 1), 'AreaId -> page via anchors');
+    const partial = { ...ev, audit: ev.audit.filter((a: any) => a.areaId !== 10013) };
+    assert.deepEqual((await pd.verify(partial, anchors)).signedPages.length, 13, 'a missing page is detected');
+    // camelCase (as documented) still parses
+    const ev2 = pd.parseCallback({ token: cfgMod.cfg.powerdoc.callbackToken }, Buffer.from(JSON.stringify(sig.camelKeys({ ...body, Event: 'Opened' }))));
+    assert.equal(ev2.type, 'opened'); assert.equal(ev2.ref, 'env-1');
+    assert.equal(sig.israelLocalToDate('2026-07-14T09:00:00').toISOString(), '2026-07-14T06:00:00.000Z', 'summer: UTC+3');
+    assert.equal(sig.israelLocalToDate('2026-07-14T09:00:00Z').toISOString(), '2026-07-14T09:00:00.000Z', 'explicit offset kept');
+    // area geometry: A4 investor signature box -> percent of page, origin top-left (verified on the live viewer)
+    assert.deepEqual(sig.percentPosition({ name: 'he_1_signature', key: 'signature', page: 1, lang: 'he', type: 'Signature', rect: [32, 730, 204, 785], pw: 594.96, ph: 841.92 }),
+      { width: 28.9095, height: 6.5327, top: 86.7066, left: 5.3785 });
+    assert.equal(sig.areaLabel({ name: 'en_1_signature', key: 'signature', page: 8, lang: 'en', type: 'Signature', rect: [0, 0, 1, 1] }, 'he'), 'חתימת המשקיע · עמוד 8 מתוך 14');
+    // signed-document route: JSON string with base64 PDF (live), object wrapper, or raw PDF
+    const pdfBytes = Buffer.from('%PDF-1.4\n%test\n%%EOF\n');
+    assert.deepEqual(sig.decodeSignedDocument(Buffer.from(JSON.stringify(pdfBytes.toString('base64'))), 'application/json'), pdfBytes);
+    assert.deepEqual(sig.decodeSignedDocument(Buffer.from(JSON.stringify({ 'signed File (binary)': pdfBytes.toString('base64') })), 'application/json'), pdfBytes);
+    assert.deepEqual(sig.decodeSignedDocument(pdfBytes, 'application/pdf'), pdfBytes);
+    assert.throws(() => sig.decodeSignedDocument(Buffer.from('{"error":1}'), 'application/json'), /NO_DOCUMENT/);
+  } finally { cfgMod.cfg.powerdoc.callbackToken = prev; }
+});
