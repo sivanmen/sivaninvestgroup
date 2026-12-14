@@ -62,7 +62,7 @@ h2 { font-size: 24px; letter-spacing: -.02em; margin: 0 0 4px; }
 .f .opt { font-weight: 400; color: var(--ink-3); font-size: 13px; }
 .f .hint { font-size: 13px; color: var(--ink-2); }
 .f .err { font-size: 13px; color: var(--danger); min-height: 0; }
-input[type=text], input[type=email], input[type=tel], input[type=date], input[type=number], select, textarea {
+input:not([type]), input[type=text], input[type=email], input[type=tel], input[type=date], input[type=number], input[type=password], input[type=search], input[type=url], select, textarea {
   font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: var(--radius-s);
   height: 48px; padding: 0 14px; width: 100%; transition: border-color .2s, box-shadow .2s; -webkit-appearance: none; appearance: none; }
 textarea { height: auto; min-height: 96px; padding: 12px 14px; resize: vertical; }
