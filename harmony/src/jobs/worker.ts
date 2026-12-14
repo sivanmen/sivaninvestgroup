@@ -11,6 +11,7 @@ import { decrypt, encrypt, randomToken, sha256, tokenHash } from '../lib/crypto.
 import { ENUMS, reviewRows, formatValue } from '../lib/mapping.ts';
 import { claim, complete, enqueue, fail, withSchedulerLock, Blocked, UnknownResult } from './queue.ts';
 import { mailAdapter } from '../adapters/mail.ts';
+import { providerTarget } from '../adapters/signature.ts';
 import { whatsappAdapter, waPreconditions, WaBlocked } from '../adapters/whatsapp.ts';
 import { signatureAdapter } from '../adapters/index.ts';
 import { ProviderUnknownResult, type ProviderEvent } from '../adapters/signature.ts';
@@ -91,14 +92,17 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
   async invite_email(job) {
     const { app, data } = await appAndData(job);
     const env = await liveEnvelope(job);
-    if (signatureAdapter().sendsInvite) {
+    const sa: any = signatureAdapter();
+    const smsPlusMail = sa.sendsInvite && sa.name === 'powerdoc' && settings.signature.powerdoc?.provider_target === 'PhoneAndEmail' && providerTarget(data.mobile) === 'Phone';
+    if (sa.sendsInvite && !smsPlusMail) {
       // PowerDoc already delivered the invitation to the client (send_mode=provider): we only tell Sivan, never a second client mail
       const to = settings.recipients.invite_cc || [];
       if (!to.length) return 'provider_sent_no_notice';
       const m = inviteNoticeMail({ appId: app.id, clientName: data.full_name, clientEmail: data.email, clientPhone: data.mobile,
-        target: (signatureAdapter() as any).delivery?.().target || 'Email', to, key: job.dedupe_key });
+        target: sa.name === 'powerdoc' ? providerTarget(data.mobile) : 'Email', to, key: job.dedupe_key });
       return (await mailAdapter().send(m)).providerId;
     }
+    // link mode, or PowerDoc texted the link and the client also gets our own email (client = recipient, Sivan in copy)
     const token = await newSecureLink(app.id, env.id, 'sign', settings.links.sign_ttl_hours, { channel: 'email' });
     const m = inviteMail({ lang: data.client_language, firstName: data.first_name, gatewayPath: `/harmony-application/sign.html#t=${token}`, to: data.email,
       cc: settings.recipients.invite_cc, key: job.dedupe_key, demo: !mailAdapter().live || signatureAdapter().name === 'mock' });

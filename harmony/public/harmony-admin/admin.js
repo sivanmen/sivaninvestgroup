@@ -34,7 +34,8 @@ const ERR = { version_conflict: 'הבקשה עודכנה במקביל. רעננ�
   preview_outdated: 'התצוגה המקדימה אינה עדכנית. הפיקו תצוגה מחדש.', not_ready: 'יש חסמים שמונעים הפקה.', already_issued: 'כבר קיימת גרסה פעילה לחתימה.', not_authorised_to_issue: 'אין לך הרשאה להפיק לחתימה.',
   signed_is_final: 'מסמך חתום אינו ניתן לעריכה.', nothing_to_revoke: 'אין גרסה פעילה לביטול.', race_manual_review: 'הלקוח השלים חתימה במקביל לביטול. הבקשה סומנה לבדיקה ידנית.',
   provider_cancel_failed: 'ביטול אצל ספק החתימה נכשל. לא בוצע שינוי.', no_open_envelope: 'אין מעטפה פתוחה לשליחה חוזרת.', not_retryable: 'המשימה אינה ניתנת לניסיון חוזר.',
-  csrf: 'פג תוקף האבטחה של הדף. התחברו מחדש.', read_only: 'הרשאת צפייה בלבד.', render_preview_first: 'יש להפיק תצוגה מקדימה תחילה.', validation: 'יש שדות לא תקינים.' };
+  csrf: 'פג תוקף האבטחה של הדף. התחברו מחדש.', read_only: 'הרשאת צפייה בלבד.', render_preview_first: 'יש להפיק תצוגה מקדימה תחילה.', validation: 'יש שדות לא תקינים.',
+  owner_only: 'הפעולה מותרת לבעלים בלבד.', bad_code: 'קוד האימות שגוי.', already_cancelled: 'ההרשמה כבר בוטלה.', confirm_mismatch: 'האסמכתה שהוקלדה אינה תואמת. לא נמחק דבר.' };
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.tm); toast.tm = setTimeout(() => (t.hidden = true), 3500); }
 async function api(method, path, body, headers = {}) {
@@ -202,14 +203,14 @@ async function connectionsView() {
     return h('div', { class: 'fld' }, h('label', {}, s.label, ' ', s.set ? h('span', { class: 'pill ok', text: s.source === 'admin' ? 'מוגדר (מהממשק)' : 'מוגדר (בשרת)' }) : h('span', { class: 'pill bad', text: 'חסר' })),
       h('div', { class: 'muted small', text: CONN_HELP[s.name] || '' }),
       h('div', { class: 'row' }, inp,
-        h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (!code) return; if (!inp.value.trim()) { toast('הזינו ערך'); return; }
+        h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (code === null) return; if (!inp.value.trim()) { toast('הזינו ערך'); return; }
           after(await api('PUT', '/connections/secret', { name: s.name, value: inp.value.trim(), totp: code }), 'נשמר בהצפנה בשרת'); inp.value = ''; } }, 'שמירה'),
-        s.source === 'admin' ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => { const code = needCode(); if (!code) return; if (!confirm('למחוק את הערך?')) return;
+        s.source === 'admin' ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => { const code = needCode(); if (code === null) return; if (!confirm('למחוק את הערך?')) return;
           after(await api('PUT', '/connections/secret', { name: s.name, value: '', totp: code }), 'נמחק'); } }, 'מחיקה') : null));
   };
   const sel = (name, value, opts, onSave) => {
     const el = h('select', { class: 'grow' }, ...opts.map(([v, t]) => h('option', { value: v, ...(v === value ? { selected: true } : {}) }, t)));
-    return h('div', { class: 'row' }, el, h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (!code) return; after(await api('PUT', '/connections/setting', { name, value: onSave ? onSave(el.value) : el.value, totp: code }), 'ההגדרה נשמרה'); } }, 'שמירה'));
+    return h('div', { class: 'row' }, el, h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (code === null) return; after(await api('PUT', '/connections/setting', { name, value: onSave ? onSave(el.value) : el.value, totp: code }), 'ההגדרה נשמרה'); } }, 'שמירה'));
   };
   const testBtn = (name, label) => { const out = h('div', { class: 'small', role: 'status' });
     return h('div', {}, h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => { out.textContent = 'בודק…'; const x = await api('POST', '/connections/test', { name });
@@ -223,7 +224,7 @@ async function connectionsView() {
     return h('div', { class: 'fields' },
       h('div', { class: 'fld' }, h('label', { text: 'מזהה תבנית אזורי החתימה (area_template_id, לא חובה)' }), a, h('div', { class: 'muted small', text: 'לא חובה. בלי תבנית, מיקומי 14 אזורי החתימה מחושבים אוטומטית מתוך ה־PDF שהמערכת מפיקה (נבדק מול PowerDoc). מלאו רק אם בניתם תבנית ידנית ב־PowerDoc.' })),
       h('div', { class: 'fld' }, h('label', { text: 'מזהה טופס EOT (eot_signed_form_id, לא חובה)' }), f),
-      h('div', {}, h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (!code) return;
+      h('div', {}, h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (code === null) return;
         after(await api('PUT', '/connections/setting', { name: 'powerdoc', value: { area_template_id: a.value.trim(), eot_signed_form_id: f.value.trim() }, totp: code }), 'נשמר'); } }, 'שמירת מזהים')));
   })();
   const assetCard = (kind, title) => {
@@ -231,7 +232,7 @@ async function connectionsView() {
     const img = c.assets[kind] ? h('img', { alt: title, class: 'asset-preview' }) : h('p', { class: 'muted small', text: 'לא הועלה קובץ.' });
     if (c.assets[kind]) fetch(`${API}/assets/${kind}`, { credentials: 'same-origin' }).then((x) => (x.ok ? x.blob() : null)).then((b) => { if (b) img.src = URL.createObjectURL(b); });
     return h('div', { class: 'fld' }, h('label', { text: title }), img, h('div', { class: 'row' }, file, h('button', { class: 'btn', type: 'button', onclick: async () => {
-      const code = needCode(); if (!code) return; if (!file.files[0]) { toast('בחרו קובץ'); return; }
+      const code = needCode(); if (code === null) return; if (!file.files[0]) { toast('בחרו קובץ'); return; }
       const fd = new FormData(); fd.append('totp', code); fd.append('file', file.files[0]);
       const x = await fetch(`${API}/assets/${kind}`, { method: 'POST', credentials: 'same-origin', headers: { 'x-csrf': csrf }, body: fd });
       const j = await x.json().catch(() => ({})); after({ ok: x.ok, body: j }, j.registered ? 'הועלה. החותמת והחתימה נרשמו כקבצים האמיתיים.' : 'הועלה.'); } }, 'העלאה')));
@@ -263,8 +264,9 @@ async function connectionsView() {
       h('div', { class: 'fld' }, h('label', { text: 'ספק חתימה' }), sel('signature_provider', st.signature_provider, [['mock', 'דמו (בדיקות בלבד)'], ['powerdoc', 'PowerDoc']])),
       h('div', { class: 'fld' }, h('label', { text: 'מי שולח ללקוח את בקשת החתימה' }),
         sel('powerdoc', pd.send_mode, [['provider', 'PowerDoc שולחת ללקוח (מומלץ)'], ['link', 'המערכת שלנו שולחת קישור']], (v) => ({ send_mode: v })),
-        h('div', { class: 'muted small', text: 'כש־PowerDoc שולחת, הלקוח מקבל ממנה את הבקשה ואת לך נשלח עדכון. WhatsApp נשלח תמיד מהמערכת שלנו, כי PowerDoc תומכת רק במייל וב־SMS.' })),
-      h('div', { class: 'fld' }, h('label', { text: 'ערוץ השליחה של PowerDoc' }), sel('powerdoc', pd.provider_target, [['Email', 'מייל'], ['Phone', 'SMS']], (v) => ({ provider_target: v }))),
+        h('div', { class: 'muted small', text: 'כש־PowerDoc שולחת, הלקוח מקבל ממנה את הבקשה ואליך נשלח עדכון.' })),
+      h('div', { class: 'fld' }, h('label', { text: 'ערוץ השליחה של PowerDoc' }), sel('powerdoc', pd.provider_target, [['Email', 'מייל מ־PowerDoc'], ['Phone', 'SMS מ־PowerDoc'], ['PhoneAndEmail', 'SMS מ־PowerDoc + מייל ממותג שלנו']], (v) => ({ provider_target: v })),
+        h('div', { class: 'muted small', text: 'SMS נשלח רק למספר נייד ישראלי. ללקוח עם מספר מחו״ל PowerDoc שולחת מייל. WhatsApp לא זמין ב־API של PowerDoc.' })),
       h('div', { class: 'fld' }, h('label', { text: 'עותק חתום מ־PowerDoc ללקוח' }), sel('powerdoc', pd.email_notification, [['None', 'לא (מייל התודה שלנו כולל את הקובץ)'], ['WithSignedFile', 'כן, עם הקובץ החתום'], ['WithoutSignedFile', 'הודעה בלבד']], (v) => ({ email_notification: v }))),
       h('div', { class: 'fld' }, h('label', { text: 'תאריך החתימה במסמך' }), sel('signed_date_mode', st.signed_date_mode, [['send_date', 'יום השליחה לחתימה (ברירת מחדל)'], ['completion', 'יום השלמת החתימה']])),
       pdIds),
@@ -291,7 +293,9 @@ function renderDetail() {
   const a = D.app, c = D.current;
   const tabs = [['data', 'פרטים ועריכה'], ['preview', 'תצוגה מקדימה והפקה'], ['sign', 'חתימה ומשלוחים'], ['audit', 'יומן פעולות']];
   const head = h('div', { class: 'row' },
-    h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => (location.hash = '#/') }, '→ כל הבקשות'), h('span', { class: 'spacer' }));
+    h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => (location.hash = '#/') }, '→ כל הבקשות'), h('span', { class: 'spacer' }),
+    me?.can_issue && a.status !== 'revoked' ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: cancelAppDialog }, 'ביטול ההרשמה') : null,
+    me?.can_issue ? h('button', { class: 'btn btn-ghost danger', type: 'button', onclick: deleteAppDialog }, 'מחיקה לצמיתות') : null);
   const title = h('div', { class: 'row' }, h('h1', { dir: 'auto', text: c.full_name || '—' }), pill(STATUS, a.status),
     a.manual_review ? h('span', { class: 'pill bad', text: 'בדיקה ידנית: ' + a.manual_review }) : null);
   const meta = h('p', { class: 'muted' }, `מסלול ${c.track} · ${eur(c.amount)} · ${a.client_language === 'he' ? 'עברית' : 'English'} · גרסה ${a.version} (רוויזיה ${a.current_revision}) · הוגשה ${fmtDate(a.submitted_at)} · אסמכתה `, h('span', { class: 'mono', text: a.id.slice(0, 8).toUpperCase() }));
@@ -511,6 +515,38 @@ function revokeDialog() {
       h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { const r = await api('POST', `/applications/${D.app.id}/revoke`, { reason: reason.value }); closeModal(); toast(r.ok ? 'הגרסה בוטלה' : errMsg(r.body)); detailView(D.app.id, true); } }, 'ביטול הגרסה'))));
 }
 
+const codeField = () => (me?.mfa_required === false ? null : h('input', { type: 'text', inputmode: 'numeric', maxlength: '6', dir: 'ltr', placeholder: 'קוד אימות (6 ספרות)', autocomplete: 'one-time-code' }));
+function cancelAppDialog() {
+  const reason = h('input', { type: 'text', placeholder: 'סיבת הביטול (חובה)' });
+  const code = codeField();
+  const err = h('div', { class: 'err small' });
+  openModal(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true' }, h('h2', { text: 'ביטול ההרשמה' }),
+    h('p', { text: 'הבקשה תסומן כ"בוטלה". הנתונים, המסמכים והיומן נשמרים, ואפשר לחזור אליה בהמשך.' }),
+    h('div', { class: 'warn', text: 'אם נשלח ללקוח קישור לחתימה שעוד לא נחתם, הקישור ייחסם גם אצל PowerDoc. משלוחים שעוד לא יצאו יבוטלו. מסמך שכבר נחתם נשאר שמור.' }),
+    h('div', { class: 'f' }, reason), code ? h('div', { class: 'f' }, code) : null, err,
+    h('div', { class: 'nav' }, h('button', { class: 'btn btn-ghost', type: 'button', onclick: closeModal }, 'חזרה'),
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => {
+        const r = await api('POST', `/applications/${D.app.id}/cancel`, { reason: reason.value, totp: code?.value || '' });
+        if (!r.ok) { err.textContent = errMsg(r.body); return; }
+        closeModal(); toast('ההרשמה בוטלה'); detailView(D.app.id, true); } }, 'ביטול ההרשמה'))));
+}
+function deleteAppDialog() {
+  const ref = D.app.id.slice(0, 8).toUpperCase();
+  const reason = h('input', { type: 'text', placeholder: 'סיבת המחיקה (חובה)' });
+  const conf = h('input', { type: 'text', dir: 'ltr', placeholder: ref, autocomplete: 'off' });
+  const code = codeField();
+  const err = h('div', { class: 'err small' });
+  openModal(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true' }, h('h2', { text: 'מחיקה לצמיתות' }),
+    h('div', { class: 'warn', text: 'הפעולה בלתי הפיכה. יימחקו כל פרטי הבקשה, הגרסאות, צילום הדרכון, המסמכים (כולל מסמך חתום), הקבצים ויומן הפעולות. קישור חתימה פתוח ייחסם קודם אצל PowerDoc. ביומן הכללי נשמרים רק מספר האסמכתה, הסיבה ומי מחק.' }),
+    h('div', { class: 'f' }, reason),
+    h('label', { class: 'small', text: `לאישור, הקלידו את מספר האסמכתה ${ref}` }), h('div', { class: 'f' }, conf), code ? h('div', { class: 'f' }, code) : null, err,
+    h('div', { class: 'nav' }, h('button', { class: 'btn btn-ghost', type: 'button', onclick: closeModal }, 'חזרה'),
+      h('button', { class: 'btn btn-primary danger', type: 'button', onclick: async () => {
+        const r = await api('POST', `/applications/${D.app.id}/delete`, { reason: reason.value, confirm: conf.value, totp: code?.value || '' });
+        if (!r.ok) { err.textContent = errMsg(r.body); return; }
+        closeModal(); toast(`הבקשה ${ref} נמחקה`); location.hash = '#/'; } }, 'מחיקה לצמיתות'))));
+}
+
 // ---- audit ------------------------------------------------------------------------------------
 const ACTION_HE = {
   submitted: 'הטופס הוגש', viewed: 'צפייה בבקשה', edited: 'עריכת פרטים', preview: 'הופקה תצוגה מקדימה', approved_for_signature: 'אושר ונשלח לחתימה',
@@ -518,11 +554,11 @@ const ACTION_HE = {
   document_viewed: 'צפייה במסמך', signed_copy_downloaded: 'הורדת עותק חתום', gateway_otp_sent: 'נשלח קוד אימות ללקוח', gateway_verified: 'הלקוח אומת',
   resend_requested: 'בקשה לשליחה חוזרת', job_retry: 'ניסיון חוזר במשימה', job_blocked: 'משימה נחסמה', job_dead_alert: 'משימה נכשלה', job_unknown_result: 'תוצאת משימה לא ידועה',
   mock_message_viewed: 'צפייה בהודעת דמו', reconcile_found_completed: 'התאמה: נמצאה חתימה שהושלמה', webhook_old_version_rejected: 'עדכון ספק לגרסה ישנה נדחה',
-  provider_cancel_failed: 'ביטול אצל הספק נכשל', seal_failed: 'החתמה נכשלה', blocker_secure_attachment_unavailable: 'קובץ מאובטח לא זמין', draft_created: 'נוצרה טיוטה',
+  provider_cancel_failed: 'ביטול אצל הספק נכשל', seal_failed: 'החתמה נכשלה', blocker_secure_attachment_unavailable: 'קובץ מאובטח לא זמין', draft_created: 'נוצרה טיוטה', application_cancelled: 'ההרשמה בוטלה', revoked: 'הגרסה שהופקה בוטלה', application_deleted: 'בקשה נמחקה', login: 'כניסה לניהול',
 };
 const DETAIL_HE = { keys: 'שדות', reason: 'סיבה', contact_reverify: 'אימות פרטי קשר מחדש', revision: 'רוויזיה', approved_date_il: 'תאריך אישור', provider: 'ספק',
   pages: 'עמודים', email_verified: 'מייל אומת', phone_verified: 'נייד אומת', content_version: 'גרסת טופס', envelope: 'מסמך', preview_hash: 'טביעת תצוגה',
-  issued_sha256: 'טביעת מסמך שהופק', signed_sha256: 'טביעת מסמך חתום', job: 'משימה', error: 'שגיאה', kind: 'סוג', mfa: 'אימות דו־שלבי' };
+  issued_sha256: 'טביעת מסמך שהופק', signed_sha256: 'טביעת מסמך חתום', job: 'משימה', error: 'שגיאה', kind: 'סוג', previous_status: 'סטטוס קודם', ref: 'אסמכתה', mfa: 'אימות דו־שלבי' };
 const VALUE_HE = { issued: 'מסמך שהופק לחתימה', signed: 'מסמך חתום', evidence: 'תיעוד חתימה', passport: 'צילום דרכון', stamp: 'חותמת', signature: 'חתימה' };
 function detailChips(d) {
   if (!d || typeof d !== 'object' || !Object.keys(d).length) return null;

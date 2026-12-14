@@ -442,3 +442,77 @@ test('admin login: password only when the owner turns two-step off (admin.mfa_re
     assert.equal(noCsrf.status, 403, 'CSRF still enforced');
   } finally { cfgMod.settings.admin = prev; }
 });
+
+async function issueReady(a: Admin, id: string) {
+  let d = await detail(a, id);
+  await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { changes: { fixed_rate: '9', months: '12', fee_pct: '1', option_until: '2027-01-31' }, reason: 'terms' }, { 'if-match': `"${d.app.version}"` });
+  d = await detail(a, id);
+  const ov: any = {}; for (const b of d.blockers.filter((x: any) => x.code === 'en_spelling_unapproved')) ov[b.detail] = { value: 'Approved', approved: true };
+  if (Object.keys(ov).length) await a.req('PATCH', `/harmony-api/admin/applications/${id}`, { en_overrides: ov, reason: 'spellings' }, { 'if-match': `"${d.app.version}"` });
+  const r = await issueApp(a, id, await preview(a, id));
+  assert.equal(r.status, 202, await r.clone().text());
+  await drain();
+}
+
+test('owner: cancel a registration at any stage; permanent delete removes rows and files, keeps only a no-PII trace', async () => {
+  const a = await new Admin().login('sivan.test@example.com', issuerSecret);
+  const ed = await new Admin().login('editor.test@example.com', editorSecret);
+  const code = () => mod.crypto.totp(issuerSecret);
+  // cancel before any signing round
+  await submit(sample('C', 'he', { email: 'cancel.me@example.com' }));
+  const c1 = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  assert.equal((await ed.req('POST', `/harmony-api/admin/applications/${c1}/cancel`, { reason: 'client withdrew' })).status, 403);
+  assert.equal((await a.req('POST', `/harmony-api/admin/applications/${c1}/cancel`, { reason: 'client withdrew', totp: '000000' })).status, 401);
+  assert.equal((await a.req('POST', `/harmony-api/admin/applications/${c1}/cancel`, { reason: '', totp: code() })).status, 422);
+  let r = await a.req('POST', `/harmony-api/admin/applications/${c1}/cancel`, { reason: 'client withdrew', totp: code() });
+  assert.equal(r.status, 200, await r.clone().text());
+  assert.equal((await detail(a, c1)).app.status, 'revoked');
+  assert.equal((await a.req('POST', `/harmony-api/admin/applications/${c1}/cancel`, { reason: 'again', totp: code() })).status, 409);
+  // cancel while the client holds a signing link: the provider link is blocked too
+  await submit(sample('C', 'he', { email: 'cancel.open@example.com' }));
+  const c2 = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  await issueReady(a, c2);
+  const tok2 = (await signingLink(c2)).link.split('/s/')[1];
+  r = await a.req('POST', `/harmony-api/admin/applications/${c2}/cancel`, { reason: 'client withdrew', totp: code() });
+  assert.equal(r.status, 200, await r.clone().text());
+  assert.equal((await fetch(`${BASE}/harmony-api/mock-provider/s/${tok2}`)).status, 410);
+  // permanent delete of an issued application
+  await submit(sample('C', 'he', { email: 'delete.me@example.com' }));
+  const id = (await mod.db.one('SELECT id FROM applications ORDER BY submitted_at DESC LIMIT 1')).id;
+  await issueReady(a, id);
+  const tok = (await signingLink(id)).link.split('/s/')[1];
+  const ref = id.slice(0, 8).toUpperCase();
+  assert.ok(fs.existsSync(`${PRIVATE_DIR}/store/${id}`), 'issued file stored');
+  assert.equal((await a.req('POST', `/harmony-api/admin/applications/${id}/delete`, { reason: 'test data', confirm: 'WRONG123', totp: code() })).status, 422);
+  assert.ok(await mod.db.one('SELECT id FROM applications WHERE id=$1', [id]), 'nothing deleted on a wrong confirmation');
+  r = await a.req('POST', `/harmony-api/admin/applications/${id}/delete`, { reason: 'test data', confirm: ref.toLowerCase(), totp: code() });
+  assert.equal(r.status, 200, await r.clone().text());
+  for (const t of ['applications', 'revisions', 'approvals', 'envelopes', 'documents', 'outbox', 'secure_links', 'audit_events', 'drafts']) {
+    const col = t === 'applications' ? 'id' : 'application_id';
+    assert.equal((await mod.db.one(`SELECT count(*)::int n FROM ${t} WHERE ${col}=$1`, [id])).n, 0, t);
+  }
+  assert.ok(!fs.existsSync(`${PRIVATE_DIR}/store/${id}`), 'files removed');
+  assert.equal((await fetch(`${BASE}/harmony-api/mock-provider/s/${tok}`)).status, 410, 'open provider link closed first');
+  const trace = await mod.db.q("SELECT details_enc FROM audit_events WHERE action='application_deleted' AND application_id IS NULL");
+  assert.ok(trace.some((x: any) => mod.crypto.decrypt(x.details_enc).ref === ref));
+  assert.equal((await a.req('GET', `/harmony-api/admin/applications/${id}`)).status, 404);
+  // other applications stay append-only
+  await assert.rejects(mod.db.q('DELETE FROM revisions WHERE application_id=$1', [c1]));
+  await assert.rejects(mod.db.q('DELETE FROM audit_events WHERE application_id=$1', [c1]));
+});
+
+test('powerdoc delivery: SMS only for an Israeli mobile; "SMS + our mail" also sends our branded mail to the client', async () => {
+  const sig = await import('../src/adapters/signature.ts');
+  const { settings } = await import('../src/config.ts');
+  const pd = settings.signature.powerdoc; const before = { ...pd };
+  try {
+    pd.send_mode = 'provider';
+    pd.provider_target = 'Email'; assert.equal(sig.providerTarget('+972501234567'), 'Email');
+    pd.provider_target = 'Phone'; assert.equal(sig.providerTarget('+972501234567'), 'Phone'); assert.equal(sig.providerTarget('0521234567'), 'Phone');
+    assert.equal(sig.providerTarget('+306983924820'), 'Email', 'foreign number -> PowerDoc email');
+    pd.provider_target = 'PhoneAndEmail'; assert.equal(sig.providerTarget('+972 52-876-5432'), 'Phone');
+    const d = new sig.PowerDocAdapter().delivery('+972528765432');
+    assert.deepEqual([d.target, d.allowSend], ['Phone', true]);
+    assert.equal(new sig.PowerDocAdapter().delivery('+447700900123').target, 'Email');
+  } finally { Object.assign(pd, before); for (const k of Object.keys(pd)) if (!(k in before)) delete (pd as any)[k]; }
+});

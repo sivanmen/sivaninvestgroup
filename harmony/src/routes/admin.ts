@@ -6,7 +6,7 @@ import { cfg, settings, PRIVATE_DIR, ROOT } from '../config.ts';
 import { one, q, audit, pool } from '../lib/db.ts';
 import { decrypt, randomToken, tokenHash, verifyPassword, verifyTotp, safeEqual } from '../lib/crypto.ts';
 import { FIELDS, STEPS, ENUMS, COUNTRIES, ADMIN_EDITABLE, formatValue, MAPPING, BANKS_IL } from '../lib/mapping.ts';
-import { HttpError, loadApp, currentData, revisionData, patchApplication, renderPreview, issue, revoke, issueBlockers } from '../lib/apps.ts';
+import { HttpError, loadApp, currentData, revisionData, patchApplication, renderPreview, issue, revoke, issueBlockers, cancelApplication, purgeApplication } from '../lib/apps.ts';
 import { readFile, STORE } from '../lib/storage.ts';
 import { enqueue } from '../jobs/queue.ts';
 import { newSecureLink } from '../jobs/worker.ts';
@@ -262,6 +262,17 @@ export default async function adminRoutes(app: FastifyInstance) {
       if (!req.body?.reason) throw new HttpError(422, 'reason_required');
       return await revoke(req.params.id, user, session, String(req.body.reason));
     } catch (e) { return sendError(reply, e); }
+  });
+
+  /** Cancel a whole registration (owner). Keeps data and documents; blocks an open PowerDoc link. */
+  app.post('/harmony-api/admin/applications/:id/cancel', async (req: any, reply) => {
+    try { const { user, session } = await owner(req, true); return await cancelApplication(req.params.id, user, session, String(req.body?.reason || '')); }
+    catch (e) { return sendError(reply, e); }
+  });
+  /** Permanently delete an application and its files (owner, typed reference as confirmation). */
+  app.post('/harmony-api/admin/applications/:id/delete', async (req: any, reply) => {
+    try { const { user } = await owner(req, true); return await purgeApplication(req.params.id, user, String(req.body?.reason || ''), String(req.body?.confirm || '')); }
+    catch (e) { return sendError(reply, e); }
   });
 
   /** Re-send a still-valid link for the SAME envelope (fully audited). */

@@ -87,6 +87,14 @@ export function areaLabel(a: Anchor, lang: string) {
 }
 
 // ---------------------------------------------------------------------------------------------
+/** Israeli mobile (+9725XXXXXXXX or 05XXXXXXXX): the only numbers PowerDoc SMS is used for. */
+export const isIsraeliMobile = (phone?: string) => /^(\+972|0)5\d{8}$/.test(String(phone || '').replace(/[\s-]/g, ''));
+/** The PowerDoc channel for this client: "Phone" (SMS) when SMS is chosen and the number is an Israeli mobile, else "Email". */
+export function providerTarget(phone?: string): 'Phone' | 'Email' {
+  const t = settings.signature.powerdoc?.provider_target;
+  return (t === 'Phone' || t === 'PhoneAndEmail') && isIsraeliMobile(phone) ? 'Phone' : 'Email';
+}
+
 export class PowerDocAdapter implements SignatureAdapter {
   name = 'powerdoc'; live = true;
   // send_mode "provider": PowerDoc sends the signing link to the client itself (target Email or Phone=SMS, allowSend=true).
@@ -169,7 +177,7 @@ export class PowerDocAdapter implements SignatureAdapter {
       // no externalID: PowerDoc appends it to the client's name in the invitation ("דנה לוי9c0891bb"); callbackId identifies the envelope
       clientName: r.client.name,
       phone: r.client.phone.replace(/^\+972/, '0'), email: r.client.email,
-      ...this.delivery(), language: r.client.lang,
+      ...this.delivery(r.client.phone), language: r.client.lang,
       redirectLink: r.returnUrl, isSaveDisplay: true, isActive: true, pages,
     };
     const j = await this.call('POST', '/api/v1/submission/onetime/send', { submission, extension: 'PDF', contentBase64: r.pdf.toString('base64') });
@@ -177,11 +185,13 @@ export class PowerDocAdapter implements SignatureAdapter {
     return { providerEnvelopeId: j.submissionId, signingLink: j.result };
   }
 
-  /** Who delivers the invitation. "provider": PowerDoc emails (or texts) the client; "link": we get the link and send it ourselves. */
-  delivery() {
+  /** Who delivers the invitation. "provider": PowerDoc emails or texts the client; "link": we get the link and send it ourselves.
+   *  provider_target: Email | Phone (SMS) | PhoneAndEmail (PowerDoc SMS + our own branded email). PowerDoc SMS is used only for
+   *  an Israeli mobile number; any other number falls back to PowerDoc email. */
+  delivery(phone?: string) {
     const pd = settings.signature.powerdoc || {};
     if (!this.sendsInvite) return { target: 'Link', allowSend: false, emailNotification: 'None' };
-    const target = pd.provider_target === 'Phone' ? 'Phone' : 'Email';
+    const target = providerTarget(phone);
     const note = ['None', 'WithoutSignedFile', 'WithSignedFile'].includes(pd.email_notification) ? pd.email_notification : 'None';
     return { target, allowSend: true, emailNotification: note };
   }

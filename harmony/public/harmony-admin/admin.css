@@ -102,3 +102,7 @@ table.audit col.c-time { width: 130px; }
 table.audit col.c-who { width: 120px; }
 table.audit col.c-act { width: 210px; }
 .audit-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* destructive actions: red text, never a second accent colour for normal UI */
+.btn.danger { color: var(--bad, #b42318); }
+.btn.btn-primary.danger { background: var(--bad, #b42318); border-color: var(--bad, #b42318); color: #fff; }

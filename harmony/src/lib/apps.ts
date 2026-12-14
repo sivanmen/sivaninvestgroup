@@ -225,3 +225,55 @@ export async function revoke(id: string, user: any, session: any, reason: string
   });
   return { ok: true, status: 'revoked', previous_status: app.status };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Owner actions on a whole application: cancel (keeps everything, status "revoked" = בוטלה) and permanent delete.
+const LIVE_ENV = ['creating', 'unknown', 'sent', 'partial'];
+const isOwner = (user: any) => user.role === 'issuer' && !!user.can_issue;
+
+/** Cancel a registration at any stage. A signing round still open at the provider is blocked there first. */
+export async function cancelApplication(id: string, user: any, session: any, reason: string) {
+  if (!isOwner(user)) throw new HttpError(403, 'owner_only');
+  if (String(reason || '').trim().length < 3) throw new HttpError(422, 'reason_required');
+  const app = await loadApp(id);
+  if (app.status === 'revoked') throw new HttpError(409, 'already_cancelled');
+  const active = await one("SELECT a.id, e.status AS env_status FROM approvals a LEFT JOIN envelopes e ON e.approval_id=a.id WHERE a.application_id=$1 AND a.status='active'", [id]);
+  if (active && (!active.env_status || LIVE_ENV.includes(active.env_status))) await revoke(id, user, session, reason);   // blocks the PowerDoc link
+  await tx(async (c) => {
+    await c.query('UPDATE secure_links SET revoked_at=now() WHERE application_id=$1 AND revoked_at IS NULL', [id]);
+    await c.query("UPDATE outbox SET status='cancelled', updated_at=now() WHERE application_id=$1 AND status IN ('pending','running','unknown','blocked','failed')", [id]);
+    await c.query("UPDATE applications SET status='revoked', updated_at=now() WHERE id=$1", [id]);
+    await audit(c, id, user.id, 'application_cancelled', { reason: String(reason).trim(), previous_status: app.status });
+  });
+  return { ok: true, status: 'revoked', previous_status: app.status };
+}
+
+/** Delete an application and everything stored for it (data, documents, files, log). Irreversible. */
+export async function purgeApplication(id: string, user: any, reason: string, confirm: string) {
+  if (!isOwner(user)) throw new HttpError(403, 'owner_only');
+  if (String(reason || '').trim().length < 3) throw new HttpError(422, 'reason_required');
+  const app = await loadApp(id);
+  const ref = id.slice(0, 8).toUpperCase();
+  if (String(confirm || '').trim().toUpperCase() !== ref) throw new HttpError(422, 'confirm_mismatch');
+  // a link the client could still sign must be closed at the provider first; if that fails nothing is deleted
+  for (const env of await q('SELECT * FROM envelopes WHERE application_id=$1', [id])) {
+    // an envelope of another provider (old demo rounds) has nothing open at the current provider
+    if (!env.provider_envelope_id || !LIVE_ENV.includes(env.status) || env.provider !== signatureAdapter().name) continue;
+    try { await signatureAdapter().revoke(env.provider_envelope_id); }
+    catch (e: any) { throw new HttpError(502, 'provider_cancel_failed', { error: String(e.message || e).slice(0, 200) }); }
+  }
+  await tx(async (c) => {
+    await c.query('INSERT INTO purge_allow(application_id) VALUES ($1) ON CONFLICT (application_id) DO NOTHING', [id]);
+    const envSub = 'SELECT id FROM envelopes WHERE application_id=$1';
+    await c.query(`DELETE FROM page_actions WHERE envelope_id IN (${envSub})`, [id]);
+    await c.query(`DELETE FROM webhook_events WHERE envelope_id IN (${envSub})`, [id]);
+    for (const t of ['secure_links', 'outbox', 'documents', 'drafts']) await c.query(`DELETE FROM ${t} WHERE application_id=$1`, [id]);
+    for (const t of ['envelopes', 'approvals', 'revisions', 'audit_events']) await c.query(`DELETE FROM ${t} WHERE application_id=$1`, [id]);
+    await c.query('DELETE FROM applications WHERE id=$1', [id]);
+    await c.query('DELETE FROM purge_allow WHERE application_id=$1', [id]);
+    // what remains: who deleted which reference and why (no personal data)
+    await audit(c, null, user.id, 'application_deleted', { ref, reason: String(reason).trim(), previous_status: app.status });
+  });
+  for (const dir of [path.join(STORE, id), path.join(STORE, '_preview', id)]) fs.rmSync(dir, { recursive: true, force: true });
+  return { ok: true, deleted: ref };
+}

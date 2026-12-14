@@ -69,7 +69,7 @@ export function setSetting(name: string, value: any) {
     const clean: any = {};
     for (const k of ['area_template_id', 'eot_signed_form_id']) if (k in v) { const s = String(v[k] || '').trim(); if (s && !/^[A-Za-z0-9-]{1,80}$/.test(s)) throw new HttpError(422, 'bad_value'); clean[k] = s; }
     if ('send_mode' in v) { if (!['provider', 'link'].includes(v.send_mode)) throw new HttpError(422, 'bad_value'); clean.send_mode = v.send_mode; }
-    if ('provider_target' in v) { if (!['Email', 'Phone'].includes(v.provider_target)) throw new HttpError(422, 'bad_value'); clean.provider_target = v.provider_target; }
+    if ('provider_target' in v) { if (!['Email', 'Phone', 'PhoneAndEmail'].includes(v.provider_target)) throw new HttpError(422, 'bad_value'); clean.provider_target = v.provider_target; }
     if ('email_notification' in v) { if (!['None', 'WithoutSignedFile', 'WithSignedFile'].includes(v.email_notification)) throw new HttpError(422, 'bad_value'); clean.email_notification = v.email_notification; }
     value = { ...(cur.settings.powerdoc || {}), ...clean };
   }
