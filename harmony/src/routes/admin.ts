@@ -5,7 +5,7 @@ import path from 'node:path';
 import { cfg, settings, PRIVATE_DIR, ROOT } from '../config.ts';
 import { one, q, audit, pool } from '../lib/db.ts';
 import { decrypt, randomToken, tokenHash, verifyPassword, verifyTotp, safeEqual } from '../lib/crypto.ts';
-import { FIELDS, STEPS, ENUMS, COUNTRIES, ADMIN_EDITABLE, formatValue, MAPPING } from '../lib/mapping.ts';
+import { FIELDS, STEPS, ENUMS, COUNTRIES, ADMIN_EDITABLE, formatValue, MAPPING, BANKS_IL } from '../lib/mapping.ts';
 import { HttpError, loadApp, currentData, revisionData, patchApplication, renderPreview, issue, revoke, issueBlockers } from '../lib/apps.ts';
 import { readFile, STORE } from '../lib/storage.ts';
 import { enqueue } from '../jobs/queue.ts';
@@ -189,7 +189,7 @@ export default async function adminRoutes(app: FastifyInstance) {
       await audit(pool, a.id, user.id, 'viewed', {}, req.ip);
       reply.header('cache-control', 'no-store');
       return { app: a, original: orig, current: cur, origin, history, documents: docs, envelopes: envs, page_actions: actions, jobs, approvals, blockers,
-        signature_capabilities: signatureAdapter().capabilities, provider: signatureAdapter().name, en_preview: Object.fromEntries(Object.keys(FIELDS).filter((k) => FIELDS[k].format === 'text' && cur[k]).map((k) => [k, formatValue(k, cur[k], 'en')])) };
+        signature_capabilities: signatureAdapter().capabilities, provider: signatureAdapter().name, en_preview: Object.fromEntries(Object.keys(FIELDS).filter((k) => FIELDS[k].format === 'text' && cur[k] && !(k === 'bank_name' && BANKS_IL[cur.bank_choice] && cur.bank_choice !== 'other')).map((k) => [k, formatValue(k, cur[k], 'en')])) };
     } catch (e) { return sendError(reply, e); }
   });
 

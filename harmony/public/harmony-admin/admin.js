@@ -522,7 +522,8 @@ const ACTION_HE = {
 };
 const DETAIL_HE = { keys: 'שדות', reason: 'סיבה', contact_reverify: 'אימות פרטי קשר מחדש', revision: 'רוויזיה', approved_date_il: 'תאריך אישור', provider: 'ספק',
   pages: 'עמודים', email_verified: 'מייל אומת', phone_verified: 'נייד אומת', content_version: 'גרסת טופס', envelope: 'מסמך', preview_hash: 'טביעת תצוגה',
-  issued_sha256: 'טביעת מסמך שהופק', signed_sha256: 'טביעת מסמך חתום', job: 'משימה', error: 'שגיאה' };
+  issued_sha256: 'טביעת מסמך שהופק', signed_sha256: 'טביעת מסמך חתום', job: 'משימה', error: 'שגיאה', kind: 'סוג', mfa: 'אימות דו־שלבי' };
+const VALUE_HE = { issued: 'מסמך שהופק לחתימה', signed: 'מסמך חתום', evidence: 'תיעוד חתימה', passport: 'צילום דרכון', stamp: 'חותמת', signature: 'חתימה' };
 function detailChips(d) {
   if (!d || typeof d !== 'object' || !Object.keys(d).length) return null;
   const val = (k, v) => {
@@ -530,6 +531,7 @@ function detailChips(d) {
     if (Array.isArray(v)) return v.map((x) => (k === 'keys' ? labelOf(x) : String(x))).join(', ');
     if (v && typeof v === 'object') return JSON.stringify(v);
     const t = String(v ?? '');
+    if (k === 'kind' && VALUE_HE[t]) return VALUE_HE[t];
     return /sha256|hash|envelope/.test(k) && t.length > 16 ? t.slice(0, 12) + '…' : t;
   };
   return h('dl', { class: 'audit-dl' }, ...Object.entries(d).flatMap(([k, v]) => [h('dt', { text: DETAIL_HE[k] || k }), h('dd', { dir: 'auto', title: typeof v === 'string' ? v : '', text: val(k, v) })]));
