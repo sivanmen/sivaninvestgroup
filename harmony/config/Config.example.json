@@ -106,10 +106,12 @@
   },
   "reconcile_minutes": 30,
   "overlay_defaults": {
-    "scale": 1.0,
-    "dx": 0,
-    "dy": 0,
-    "sig_ratio": 0.92
+    "scale": 1.05,
+    "dx": 20,
+    "dy": 1,
+    "sig_ratio": 0.8,
+    "sig_dx": -56,
+    "sig_dy": -5
   },
   "recaptcha": {
     "enabled": true,

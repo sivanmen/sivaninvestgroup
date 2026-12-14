@@ -305,7 +305,7 @@ function blockersBox(list) {
   return h('div', { class: 'blockers' }, h('b', { text: 'חסמים לפני הפקה לחתימה:' }),
     h('ul', {}, ...list.map((b) => h('li', { text: `${BLOCKER[b.code] || b.code}${b.detail ? ' · ' + labelOf(b.detail.split(':')[0]) + (b.detail.includes(':') ? ': ' + (CODE[b.detail.split(':')[1]] || b.detail.split(':').slice(1).join(':')) : '') : ''}` }))));
 }
-const labelOf = (k) => schema.fields[k]?.labels?.he || k;
+const labelOf = (k) => (k === '_en_overrides' ? 'איות באנגלית' : schema.fields[k]?.labels?.he || k);
 const CODE = { required: 'חסר', iban: 'IBAN לא תקין', date: 'תאריך לא תקין', choice: 'ערך לא מהרשימה', must_be_100: 'סך החלוקה אינו 100%', expired: 'פג תוקף', iban_or_account: 'נדרש IBAN או מספר חשבון' };
 
 function fieldInput(k, val) {
@@ -323,27 +323,41 @@ function fieldInput(k, val) {
 }
 function dataTab(body) {
   const c = D.current, o = D.original;
-  const groups = schema.steps.map((s) => ({ title: s.he, keys: s.keys.filter((k) => schema.fields[k] && !schema.fields[k].process_only) }));
+  const total = schema.steps.length;
+  const groups = schema.steps.map((s, i) => ({ id: 'sec-' + s.id, num: i + 1, title: s.he, keys: s.keys.filter((k) => schema.fields[k] && !schema.fields[k].process_only) }));
   const adminKeys = Object.keys(schema.fields).filter((k) => schema.fields[k].source === 'admin' && (!schema.fields[k].when || (schema.fields[k].when.in || []).includes(c.track)));
-  groups.unshift({ title: 'תנאים מסחריים (ממולא ע״י המנהל)', keys: adminKeys });
-  for (const g of groups) {
-    const keys = g.keys.filter((k) => {
-      const w = schema.fields[k].when;
-      if (!w) return true;
-      if (w.beneficiary) return c.nominate === 'yes' && w.beneficiary <= (parseInt(c.beneficiary_count, 10) || 1);
-      if (w.in) return w.in.includes(c[w.field]);
-      return true;
-    });
-    if (!keys.length) continue;
-    body.append(h('div', { class: 'card group' }, h('h3', { text: g.title }), h('div', { class: 'fields' }, ...keys.map((k) => {
+  groups.unshift({ id: 'sec-admin', num: null, title: 'תנאים מסחריים', note: 'ממולא על ידי המנהל לפני ההפקה', keys: adminKeys });
+  const visibleKeys = (g) => g.keys.filter((k) => {
+    const w = schema.fields[k].when;
+    if (!w) return true;
+    if (w.beneficiary) return c.nominate === 'yes' && w.beneficiary <= (parseInt(c.beneficiary_count, 10) || 1);
+    if (w.in) return w.in.includes(c[w.field]);
+    return true;
+  });
+  const shown = groups.filter((g) => visibleKeys(g).length);
+  body.append(h('nav', { class: 'sec-index', 'aria-label': 'חלקי הטופס' }, ...shown.map((g) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); document.getElementById(g.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+    g.num ? h('span', { class: 'n', text: String(g.num) }) : null, g.title))));
+  const fieldEl = (k, inSub) => {
       const origin = D.origin[k];
+      const label = inSub ? labelOf(k).replace(/^מוטב \d+\s*·\s*/, '') : labelOf(k);
       const changedFromOriginal = JSON.stringify(o[k] ?? null) !== JSON.stringify(c[k] ?? null);
       return h('div', { class: 'fld' + (fieldErr[k] ? ' bad' : '') },
-        h('label', {}, labelOf(k), origin ? h('span', { class: 'src ' + (origin.source === 'admin' ? 'admin' : ''), text: origin.source === 'admin' ? `נערך ע״י מנהל · ר${origin.rev}` : 'לקוח' }) : null),
+        h('label', {}, label, origin ? h('span', { class: 'src ' + (origin.source === 'admin' ? 'admin' : ''), text: origin.source === 'admin' ? `נערך ע״י מנהל · ר${origin.rev}` : 'לקוח' }) : null),
         fieldInput(k, c[k]),
         changedFromOriginal ? h('div', { class: 'orig' }, 'במקור: ', h('s', { dir: 'auto', text: Array.isArray(o[k]) ? o[k].join(', ') : String(o[k] ?? '—') })) : null,
         fieldErr[k] ? h('div', { class: 'err small', text: fieldErr[k] }) : null);
-    }))));
+  };
+  // numbered blocks inside a step (beneficiary_2_*, tax_1_*) become their own sub-cards, like in the form
+  const SUB = { beneficiary: (n) => `מוטב ${n}`, tax: (n) => `תושבות מס ${n}` };
+  for (const g of shown) {
+    const keys = visibleKeys(g);
+    const plain = [], subs = new Map();
+    for (const k of keys) { const m = k.match(/^(beneficiary|tax)_(\d)_/); if (m) { const id = m[1] + m[2]; if (!subs.has(id)) subs.set(id, { title: SUB[m[1]](m[2]), keys: [] }); subs.get(id).keys.push(k); } else plain.push(k); }
+    body.append(h('section', { class: 'card group sec', id: g.id },
+      h('header', { class: 'sec-head' }, g.num ? h('span', { class: 'sec-num', text: String(g.num) }) : h('span', { class: 'sec-num admin', text: '€' }),
+        h('div', {}, h('h3', { text: g.title }), h('div', { class: 'muted small', text: g.num ? `שלב ${g.num} מתוך ${total} בטופס` : g.note }))),
+      plain.length ? h('div', { class: 'fields' }, ...plain.map((k) => fieldEl(k))) : null,
+      ...[...subs.values()].map((sg) => h('div', { class: 'subgroup' }, h('h4', { text: sg.title }), h('div', { class: 'fields' }, ...sg.keys.map((k) => fieldEl(k, true)))))));
   }
   // English spellings (Hebrew free text must have an approved English form for the English half)
   const heb = Object.keys(D.en_preview).filter((k) => /[֐-׿]/.test(String(c[k] || '')));
@@ -405,7 +419,7 @@ async function save(reason) {
 
 // ---- preview + issue ---------------------------------------------------------------------------
 function previewTab(body) {
-  overlay = overlay || { scale: 1, dx: 0, dy: 0, sig_ratio: 0.92 };
+  overlay = overlay || { scale: 1.05, dx: 20, dy: 1, sig_ratio: 0.8, sig_dx: -56, sig_dy: -5 };
   const slider = (k, lbl, min, max, step) => {
     const out = h('span', { class: 'mono', text: String(overlay[k]) });
     return h('div', {}, h('label', {}, lbl, out), h('input', { type: 'range', min, max, step, value: overlay[k], oninput: (e) => { overlay[k] = +e.target.value; out.textContent = e.target.value; } }));
@@ -413,7 +427,7 @@ function previewTab(body) {
   body.append(h('div', { class: 'card group' },
     h('h3', { text: 'חותמת וחתימה של סיוון (עמודים 7 ו־14)' }),
     h('p', { class: 'muted small', text: 'החותמת והחתימה מוצבות באותו מרכז, החתימה מעל החותמת, בתוך שדה המורשה בלבד (172×55pt). אזור החתימה של המשקיע נשאר פנוי. בתצוגה המקדימה מופיע סימן מים, ובמסמך הסופי לא.' }),
-    h('div', { class: 'sliders' }, slider('scale', 'גודל', 0.5, 1.3, 0.02), slider('dx', 'הזזה אופקית (pt)', -40, 40, 1), slider('dy', 'הזזה אנכית (pt)', -12, 12, 1), slider('sig_ratio', 'יחס חתימה/חותמת', 0.5, 1.2, 0.02)),
+    h('div', { class: 'sliders' }, slider('scale', 'גודל', 0.5, 1.3, 0.02), slider('dx', 'הזזה אופקית (pt)', -40, 40, 1), slider('dy', 'הזזה אנכית (pt)', -12, 12, 1), slider('sig_ratio', 'יחס חתימה/חותמת', 0.5, 1.2, 0.02), slider('sig_dx', 'מיקום החתימה ביחס לחותמת, אופקי (pt)', -90, 60, 1), slider('sig_dy', 'מיקום החתימה ביחס לחותמת, אנכי (pt)', -30, 20, 1)),
     h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', id: 'pvbtn', onclick: runPreview }, pv ? 'הפקת תצוגה מחדש' : 'הפקת תצוגה מקדימה'),
       pv ? h('a', { class: 'btn btn-ghost', href: `${API}/applications/${D.app.id}/preview.pdf`, target: '_blank', rel: 'noopener' }, 'פתיחת PDF מלא') : null,
       h('span', { class: 'spacer' }),
@@ -498,12 +512,46 @@ function revokeDialog() {
 }
 
 // ---- audit ------------------------------------------------------------------------------------
+const ACTION_HE = {
+  submitted: 'הטופס הוגש', viewed: 'צפייה בבקשה', edited: 'עריכת פרטים', preview: 'הופקה תצוגה מקדימה', approved_for_signature: 'אושר ונשלח לחתימה',
+  envelope_created: 'נוצר מסמך לחתימה', page_signed: 'עמוד נחתם', signature_verified: 'החתימה אומתה ונשמרה', signed_verified: 'החתימה אומתה',
+  document_viewed: 'צפייה במסמך', signed_copy_downloaded: 'הורדת עותק חתום', gateway_otp_sent: 'נשלח קוד אימות ללקוח', gateway_verified: 'הלקוח אומת',
+  resend_requested: 'בקשה לשליחה חוזרת', job_retry: 'ניסיון חוזר במשימה', job_blocked: 'משימה נחסמה', job_dead_alert: 'משימה נכשלה', job_unknown_result: 'תוצאת משימה לא ידועה',
+  mock_message_viewed: 'צפייה בהודעת דמו', reconcile_found_completed: 'התאמה: נמצאה חתימה שהושלמה', webhook_old_version_rejected: 'עדכון ספק לגרסה ישנה נדחה',
+  provider_cancel_failed: 'ביטול אצל הספק נכשל', seal_failed: 'החתמה נכשלה', blocker_secure_attachment_unavailable: 'קובץ מאובטח לא זמין', draft_created: 'נוצרה טיוטה',
+};
+const DETAIL_HE = { keys: 'שדות', reason: 'סיבה', contact_reverify: 'אימות פרטי קשר מחדש', revision: 'רוויזיה', approved_date_il: 'תאריך אישור', provider: 'ספק',
+  pages: 'עמודים', email_verified: 'מייל אומת', phone_verified: 'נייד אומת', content_version: 'גרסת טופס', envelope: 'מסמך', preview_hash: 'טביעת תצוגה',
+  issued_sha256: 'טביעת מסמך שהופק', signed_sha256: 'טביעת מסמך חתום', job: 'משימה', error: 'שגיאה' };
+function detailChips(d) {
+  if (!d || typeof d !== 'object' || !Object.keys(d).length) return null;
+  const val = (k, v) => {
+    if (typeof v === 'boolean') return v ? 'כן' : 'לא';
+    if (Array.isArray(v)) return v.map((x) => (k === 'keys' ? labelOf(x) : String(x))).join(', ');
+    if (v && typeof v === 'object') return JSON.stringify(v);
+    const t = String(v ?? '');
+    return /sha256|hash|envelope/.test(k) && t.length > 16 ? t.slice(0, 12) + '…' : t;
+  };
+  return h('dl', { class: 'audit-dl' }, ...Object.entries(d).flatMap(([k, v]) => [h('dt', { text: DETAIL_HE[k] || k }), h('dd', { dir: 'auto', title: typeof v === 'string' ? v : '', text: val(k, v) })]));
+}
 async function auditTab(body) {
   const r = await api('GET', `/applications/${D.app.id}/audit`);
   if (!r.ok) return;
-  body.append(h('div', { class: 'card' }, h('table', {}, h('thead', {}, h('tr', {}, ...['זמן', 'מבצע', 'פעולה', 'פרטים'].map((t) => h('th', { text: t })))),
-    h('tbody', {}, ...r.body.map((e) => h('tr', {}, h('td', { class: 'muted small', text: fmtDate(e.at) }), h('td', { class: 'mono', text: e.actor.length > 20 ? e.actor.slice(0, 8) : e.actor }),
-      h('td', { text: e.action }), h('td', { class: 'small mono', text: e.details ? JSON.stringify(e.details).slice(0, 240) : '' })))))));
+  const rows = r.body, views = rows.filter((e) => e.action === 'viewed').length;
+  let showViews = false;
+  const who = (e) => e.actor === 'client' ? 'הלקוח' : e.actor === 'system' ? 'המערכת' : e.actor_name || 'מנהל';
+  const wrap = h('div', { class: 'audit-wrap' });
+  const draw = () => {
+    const list = rows.filter((e) => showViews || e.action !== 'viewed');
+    wrap.replaceChildren(h('table', { class: 'audit' },
+      h('colgroup', {}, h('col', { class: 'c-time' }), h('col', { class: 'c-who' }), h('col', { class: 'c-act' }), h('col')),
+      h('thead', {}, h('tr', {}, ...['זמן', 'מבצע', 'פעולה', 'פרטים'].map((t) => h('th', { text: t })))),
+      h('tbody', {}, ...list.map((e) => h('tr', {}, h('td', { class: 'muted small', text: fmtDate(e.at) }), h('td', { text: who(e) }),
+        h('td', {}, ACTION_HE[e.action] || e.action), h('td', {}, detailChips(e.details)))))));
+  };
+  const toggle = h('label', { class: 'small muted audit-toggle' }, h('input', { type: 'checkbox', onchange: (ev) => { showViews = ev.target.checked; draw(); } }), ` הצגת צפיות בבקשה (${views})`);
+  draw();
+  body.append(h('div', { class: 'card group' }, h('div', { class: 'audit-head' }, h('h3', { text: 'יומן פעולות' }), views ? toggle : null), wrap));
 }
 
 route();

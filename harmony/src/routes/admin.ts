@@ -341,8 +341,8 @@ export default async function adminRoutes(app: FastifyInstance) {
   app.get('/harmony-api/admin/applications/:id/audit', async (req: any, reply) => {
     try {
       await auth(req);
-      const rows = await q('SELECT id, actor, action, at, details_enc FROM audit_events WHERE application_id=$1 ORDER BY id', [req.params.id]);
-      return rows.map((r: any) => ({ id: r.id, actor: r.actor, action: r.action, at: r.at, details: r.details_enc ? decrypt(r.details_enc) : null }));
+      const rows = await q('SELECT e.id, e.actor, e.action, e.at, e.details_enc, u.display_name AS actor_name FROM audit_events e LEFT JOIN users u ON u.id = e.actor WHERE e.application_id=$1 ORDER BY e.id', [req.params.id]);
+      return rows.map((r: any) => ({ id: r.id, actor: r.actor, actor_name: r.actor_name || null, action: r.action, at: r.at, details: r.details_enc ? decrypt(r.details_enc) : null }));
     } catch (e) { return sendError(reply, e); }
   });
 }

@@ -169,7 +169,8 @@ def cmd_render(job):
             page = doc[pno]
             sc, dx, dy = float(ov.get("scale", 1)), float(ov.get("dx", 0)), float(ov.get("dy", 0))
             page.insert_image(fit_rect(box, sw, sh, sc, dx, dy), stream=stamp_png, keep_proportion=True, overlay=True)
-            page.insert_image(fit_rect(box, gw, gh, sc * float(ov.get("sig_ratio", 0.92)), dx, dy), stream=sig_png,
+            # the signature may sit offset from the stamp (sig_dx/sig_dy, points), as a hand-signed approval would
+            page.insert_image(fit_rect(box, gw, gh, sc * float(ov.get("sig_ratio", 0.92)), dx + float(ov.get("sig_dx", 0)), dy + float(ov.get("sig_dy", 0))), stream=sig_png,
                               keep_proportion=True, overlay=True)
     # lock: remove every AcroForm widget (values are now static text)
     for page in doc:

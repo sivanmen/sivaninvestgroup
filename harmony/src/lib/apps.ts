@@ -132,7 +132,8 @@ async function overlaySettings(appId: string, override?: any) {
   const base = { ...settings.overlay_defaults };
   const o = override || {};
   const clamp = (v: any, lo: number, hi: number, d: number) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
-  return { scale: clamp(o.scale, 0.5, 1.3, base.scale), dx: clamp(o.dx, -40, 40, base.dx), dy: clamp(o.dy, -12, 12, base.dy), sig_ratio: clamp(o.sig_ratio, 0.5, 1.2, base.sig_ratio) };
+  return { scale: clamp(o.scale, 0.5, 1.3, base.scale), dx: clamp(o.dx, -40, 40, base.dx), dy: clamp(o.dy, -12, 12, base.dy), sig_ratio: clamp(o.sig_ratio, 0.5, 1.2, base.sig_ratio),
+    sig_dx: clamp(o.sig_dx, -90, 60, base.sig_dx ?? 0), sig_dy: clamp(o.sig_dy, -30, 20, base.sig_dy ?? 0) };
 }
 
 export function contentHash(rendered: any, overlay: any, tplSha: string, assets: string) {

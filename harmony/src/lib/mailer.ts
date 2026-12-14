@@ -25,14 +25,17 @@ const button = (href: string, label: string) =>
 
 function signature(lang: 'he' | 'en', portraitCid: string) {
   const he = lang === 'he';
+  // The portrait leads the reading direction: on the right in Hebrew (first cell of an RTL row), on the left in English;
+  // the greeting sits beside it.
+  const img = `<td style="padding-${he ? 'left' : 'right'}:14px;vertical-align:middle;"><img src="cid:${portraitCid}" width="62" height="77" alt="${esc(he ? 'סיוון מנחם' : 'Sivan Menahem')}" style="display:block;border:0;border-radius:4px;width:62px;height:77px;object-fit:cover;"></td>`;
+  const txt = `<td dir="${he ? 'rtl' : 'ltr'}" style="text-align:${he ? 'right' : 'left'};vertical-align:middle;">
+        ${he ? 'בברכה אישית,' : 'With personal regards,'}<br><strong>${he ? 'סיוון מנחם' : 'Sivan Menahem'}</strong><br>
+        <span style="color:#555;">${he ? 'מנכ״ל קבוצת סיון השקעות' : 'CEO, Sivan Invest Group'}</span></td>`;
   return `<tr><td style="padding:4px 32px 26px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #E7DFC9;"><tr>
   <td dir="${he ? 'rtl' : 'ltr'}" style="padding-top:18px;text-align:${he ? 'right' : 'left'};font-size:14px;line-height:1.6;">
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="${he ? 'right' : 'left'}"><tr>
-      ${he ? '' : `<td style="padding-${he ? 'left' : 'right'}:14px;"><img src="cid:${portraitCid}" width="62" height="77" alt="${esc(he ? 'סיוון מנחם' : 'Sivan Menahem')}" style="display:block;border:0;border-radius:4px;width:62px;height:77px;object-fit:cover;"></td>`}
-      <td dir="${he ? 'rtl' : 'ltr'}" style="text-align:${he ? 'right' : 'left'};vertical-align:middle;">
-        ${he ? 'בברכה אישית,' : 'With personal regards,'}<br><strong>${he ? 'סיוון מנחם' : 'Sivan Menahem'}</strong><br>
-        <span style="color:#555;">${he ? 'מנכ״ל קבוצת סיון השקעות' : 'CEO, Sivan Invest Group'}</span></td>
-      ${he ? `<td style="padding-right:14px;"><img src="cid:${portraitCid}" width="62" height="77" alt="סיוון מנחם" style="display:block;border:0;border-radius:4px;width:62px;height:77px;object-fit:cover;"></td>` : ''}
+    <table role="presentation" dir="${he ? 'rtl' : 'ltr'}" cellspacing="0" cellpadding="0" border="0" align="${he ? 'right' : 'left'}"><tr>
+      ${img}
+      ${txt}
     </tr></table></td></tr></table></td></tr>`;
 }
 
