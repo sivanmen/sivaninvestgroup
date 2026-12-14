@@ -136,3 +136,13 @@ npm run typecheck
 * **מייל:** `mail.provider = "resend"`. הדומיין sivaninvestgroup.com מאומת ב־Resend (DKIM ב־`resend._domainkey`, SPF על `send.`), ולכן Gmail מקבל. המפתח בשרת הוא מפתח שליחה בלבד, מוגבל לדומיין (`harmony-jetserver-sending`), ב־`.env` הפרטי. ה־allowlist של סביבת הבדיקות נשאר.
 * **חתימה:** `signature.provider = "powerdoc"`, PowerDoc שולח ללקוח במייל. לא נשלח `externalID`, כי PowerDoc מצמיד אותו לשם הלקוח בהזמנה.
 * **SPF/DKIM של שרת ה־cPanel** (רק אם חוזרים ל־sendmail): DKIM `default._domainkey` קיים בשרת ולא פורסם ב־Cloudflare. רשומת SPF לשורש הדומיין לא נוספה, כי לא ידוע אילו שירותים נוספים שולחים בשם הדומיין.
+
+## מעבר לייצור · 14.12.2026 (באישור סיוון)
+
+* בשרת: `HARMONY_ENV=production`, `ALLOW_MOCK_PROVIDER=0` (גיבוי של ‎`.env` נשמר לצדו).
+* מיילים נשלחים לכל לקוח. הגבלת הנמענים (`live_allowlist`) לא פעילה בייצור.
+* ספק החתימה הוא PowerDoc. ספק הדמו חסום, ומסכי הדמו מחזירים 404.
+* מעקף reCAPTCHA לא פועל בייצור. אם Google לא זמין, השליחה נכשלת (fail closed). החיבור והסוד נבדקו מהשרת.
+* WhatsApp עדיין לא מחובר. בייצור המשימה נרשמת `skipped:whatsapp_not_connected` ולא נשלח דבר. הלקוח מקבל מייל.
+* גיבוי: כל לילה ב־03:17 נשמר עותק של מסד הנתונים ב־`~/harmony-private/backups`, עם בדיקת תקינות. העותקים נשמרים 30 יום. המסמכים עצמם נשמרים ב־`~/harmony-private/store`, והם מכוסים בגיבוי החשבון של האחסון.
+* פריסה: `setup.sh` רץ רק בסביבת בדיקות. בייצור מעלים קבצים ל־`~/harmony-app`, מריצים את שלב 6 (העתקת הדפים הסטטיים ו־`version_assets.py`) ומפעילים מחדש.

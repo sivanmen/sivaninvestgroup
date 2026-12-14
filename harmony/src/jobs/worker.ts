@@ -112,6 +112,8 @@ const handlers: Record<string, (job: any) => Promise<string | void>> = {
     catch (e: any) { if (e instanceof WaBlocked) throw new Blocked('whatsapp:' + e.code); throw e; }
     // the number was typed by the client with WhatsApp consent; the link itself still requires an OTP at the gateway
     const wa = whatsappAdapter();
+    // in production a demo WhatsApp adapter sends nothing: record that plainly instead of a "sent" result
+    if (!wa.live && cfg.production) return 'skipped:whatsapp_not_connected';
     if (wa.live) { try { await wa.check(); } catch (e: any) { throw new Blocked('whatsapp:' + (e.code || e.message)); } }
     const token = await newSecureLink(app.id, env.id, 'sign', settings.links.sign_ttl_hours, { channel: 'whatsapp' });
     const r = await wa.sendInvite({ to: data.mobile, lang: data.client_language, firstName: data.first_name, buttonSuffix: `sign.html#t=${token}`, idempotencyKey: job.dedupe_key });
