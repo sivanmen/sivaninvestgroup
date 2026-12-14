@@ -6,6 +6,7 @@
 //   node scripts/powerdoc.ts register <signedFormId>     POST /api/v1/event (signedWithToken, Opened, ReOpened, Blocked)
 //   node scripts/powerdoc.ts probe-link <envelopeId>     one-time send of that envelope's issued PDF with target=Link,
 //                                                        allowSend=false (PowerDoc sends nothing), prints submission id + link
+//   node scripts/powerdoc.ts channel-test <target> <05..> <pdf>  owner-approved delivery test to the owner's own mobile
 //   node scripts/powerdoc.ts block <submissionId>        PUT /api/v1/submission/block/{id}
 import { cfg } from '../src/config.ts';
 import { pool, one } from '../src/lib/db.ts';
@@ -58,8 +59,26 @@ async function main() {
       console.log('submissionId', j.submissionId); console.log('link', j.result); console.log('areas', anchors.length);
       return;
     }
+    case 'channel-test': {
+      // Owner-approved delivery test: one-page test PDF, one optional signature box, sent by PowerDoc itself.
+      // Documented targets: "Phone" (SMS) and "Email". Any other value is an undocumented probe and is reported as such.
+      const [, target, phone, pdfPath] = process.argv.slice(2);
+      if (!target || !/^05\d{8}$/.test(phone || '') || !pdfPath) throw new Error('usage: channel-test <target> <05XXXXXXXX> <pdf>');
+      const { readFileSync } = await import('node:fs');
+      const documented = ['Phone', 'Email'].includes(target);
+      const submission = { clientName: 'סיוון - בדיקת ערוץ HARMONY', phone, target, allowSend: true, emailNotification: 'None',
+        message: 'בדיקת ערוץ שליחה של מערכת HARMONY - אין צורך לחתום. המסמך יבוטל.', language: 'he', isSaveDisplay: true, isActive: true,
+        pages: [{ id: 0, areas: [{ id: 10000, displayName: 'בדיקה', value: null, type: 'Signature', must: false, forAccountOnly: false,
+          description: '', position: { width: 25, height: 6, top: 40, left: 60 }, priority: 1 }] }] };
+      console.log('target', target, documented ? '(documented)' : '(UNDOCUMENTED probe)');
+      try {
+        const j = await pd.call('POST', '/api/v1/submission/onetime/send', { submission, extension: 'PDF', contentBase64: readFileSync(pdfPath).toString('base64') });
+        console.log('accepted submissionId', j.submissionId, 'link', j.result ? 'returned' : 'none');
+      } catch (e: any) { console.log('rejected', String(e.message).slice(0, 300)); }
+      return;
+    }
     case 'block': { await pd.revoke(arg); console.log('blocked', arg); return; }
-    default: console.error('usage: node scripts/powerdoc.ts check|structure|events|register|probe-link|block [arg]'); process.exitCode = 2;
+    default: console.error('usage: node scripts/powerdoc.ts check|structure|events|register|probe-link|channel-test|block [arg]'); process.exitCode = 2;
   }
 }
 try { await main(); } catch (e: any) { console.error('ERROR', String(e.message).slice(0, 300)); process.exitCode = 1; }
