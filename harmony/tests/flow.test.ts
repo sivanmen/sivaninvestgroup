@@ -416,3 +416,29 @@ test('powerdoc: live PascalCase callback parses; Israel-local timestamps; areas 
     assert.throws(() => sig.decodeSignedDocument(Buffer.from('{"error":1}'), 'application/json'), /NO_DOCUMENT/);
   } finally { cfgMod.cfg.powerdoc.callbackToken = prev; }
 });
+
+test('admin login: password only when the owner turns two-step off (admin.mfa_required=false); on by default', async () => {
+  const cfgMod: any = await import('../src/config.ts');
+  const login = async () => {
+    const r = await fetch(BASE + '/harmony-api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'sivan.test@example.com', password: 'Test-Password-123' }) });
+    const a = new Admin(); a.cookie = (r.headers.get('set-cookie') || '').split(';')[0]; const b = await r.json(); a.csrf = b.csrf; return { a, b };
+  };
+  // default: a password alone does not open anything
+  const d = await login();
+  assert.equal(d.b.mfa_required, true);
+  assert.equal((await d.a.req('GET', '/harmony-api/admin/applications')).status, 401);
+  const prev = cfgMod.settings.admin;
+  cfgMod.settings.admin = { ...(prev || {}), mfa_required: false };
+  try {
+    const bad = await fetch(BASE + '/harmony-api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'sivan.test@example.com', password: 'wrong' }) });
+    assert.equal(bad.status, 401, 'a wrong password is still refused');
+    const { a, b } = await login();
+    assert.equal(b.mfa_required, false); assert.equal(b.user.email, 'sivan.test@example.com'); assert.equal(b.user.mfa_required, false);
+    assert.equal((await a.req('GET', '/harmony-api/admin/applications')).status, 200);
+    assert.equal((await a.req('GET', '/harmony-api/admin/me')).status, 200);
+    const ch = await a.req('PUT', '/harmony-api/admin/connections/setting', { name: 'mail_provider', value: 'mock' });
+    assert.equal(ch.status, 200, 'owner changes need no code');
+    const noCsrf = await fetch(BASE + '/harmony-api/admin/connections/setting', { method: 'PUT', headers: { cookie: a.cookie, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'mail_provider', value: 'mock' }) });
+    assert.equal(noCsrf.status, 403, 'CSRF still enforced');
+  } finally { cfgMod.settings.admin = prev; }
+});

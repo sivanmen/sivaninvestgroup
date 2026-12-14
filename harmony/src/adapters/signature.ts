@@ -166,7 +166,8 @@ export class PowerDocAdapter implements SignatureAdapter {
       signedFormId: settings.signature.powerdoc.eot_signed_form_id || undefined,
       callbackId: r.envelopeId, callbackAddId: String(r.revision), callbackLink: r.callbackUrl,
       callbackDataType: 'Signature,Date', callbackAuditType: 'All',
-      clientName: r.client.name, externalID: r.externalRef,
+      // no externalID: PowerDoc appends it to the client's name in the invitation ("דנה לוי9c0891bb"); callbackId identifies the envelope
+      clientName: r.client.name,
       phone: r.client.phone.replace(/^\+972/, '0'), email: r.client.email,
       ...this.delivery(), language: r.client.lang,
       redirectLink: r.returnUrl, isSaveDisplay: true, isActive: true, pages,

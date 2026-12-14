@@ -16,9 +16,10 @@ import { listDrafts, getDraft, discardDraft } from '../lib/drafts.ts';
 import { connectionStatus, setSecret, setSetting, testConnection, writeConnections } from '../lib/connections.ts';
 import { assetPaths, assetsHash } from '../lib/storage.ts';
 import { spawnSync } from 'node:child_process';
-import { readConnections } from '../config.ts';
+import { readConnections, mfaRequired } from '../config.ts';
 
 const COOKIE = 'hsess';
+const meOf = (u: any) => ({ email: u.email, name: u.display_name, role: u.role, can_issue: u.can_issue, staging: cfg.allowMock && !cfg.production, mfa_required: mfaRequired() });
 
 async function auth(req: FastifyRequest, { write = false, mfa = true } = {}) {
   const tok = (req as any).cookies?.[COOKIE];
@@ -40,9 +41,10 @@ export default async function adminRoutes(app: FastifyInstance) {
       const { email, password } = req.body || {};
       const u = await one('SELECT * FROM users WHERE email=$1 AND NOT disabled', [String(email || '').toLowerCase()]);
       if (!u || !verifyPassword(String(password || ''), u.password_hash)) { await audit(pool, null, 'anon', 'login_failed', { email: String(email || '').slice(0, 80) }, req.ip); throw new HttpError(401, 'bad_credentials'); }
-      const tok = randomToken(32), csrf = randomToken(18);
-      await q(`INSERT INTO sessions(token_hash, user_id, csrf, ip, expires_at) VALUES ($1,$2,$3,$4, now() + interval '8 hours')`, [tokenHash(tok), u.id, csrf, req.ip]);
+      const tok = randomToken(32), csrf = randomToken(18), mfa = mfaRequired();
+      await q(`INSERT INTO sessions(token_hash, user_id, csrf, ip, expires_at, mfa_ok) VALUES ($1,$2,$3,$4, now() + interval '8 hours', $5)`, [tokenHash(tok), u.id, csrf, req.ip, mfa ? 0 : 1]);
       reply.setCookie(COOKIE, tok, { path: '/harmony-api/', httpOnly: true, sameSite: 'strict', secure: cfg.production || cfg.publicBase.startsWith('https:'), maxAge: 8 * 3600 });
+      if (!mfa) { await audit(pool, null, u.id, 'login', { mfa: false }, req.ip); return { csrf, mfa_required: false, user: meOf(u) }; }
       return { csrf, mfa_required: true, mfa_enabled: u.mfa_enabled };
     } catch (e) { return sendError(reply, e); }
   });
@@ -55,7 +57,7 @@ export default async function adminRoutes(app: FastifyInstance) {
       if (!verifyTotp(decrypt(user.totp_secret_enc).secret, String(req.body?.code || ''))) throw new HttpError(401, 'bad_code');
       await q('UPDATE sessions SET mfa_ok=true WHERE token_hash=$1', [session.token_hash]);
       await audit(pool, null, user.id, 'login', {}, req.ip);
-      return { ok: true, user: { email: user.email, name: user.display_name, role: user.role, can_issue: user.can_issue, staging: cfg.allowMock && !cfg.production } };
+      return { ok: true, user: meOf(user) };
     } catch (e) { return sendError(reply, e); }
   });
 
@@ -67,7 +69,7 @@ export default async function adminRoutes(app: FastifyInstance) {
   });
 
   app.get('/harmony-api/admin/me', async (req, reply) => {
-    try { const { user } = await auth(req); return { email: user.email, name: user.display_name, role: user.role, can_issue: user.can_issue, staging: cfg.allowMock && !cfg.production }; } catch (e) { return sendError(reply, e); }
+    try { const { user } = await auth(req); return meOf(user); } catch (e) { return sendError(reply, e); }
   });
 
   app.get('/harmony-api/admin/schema', async (req, reply) => {
@@ -92,6 +94,7 @@ export default async function adminRoutes(app: FastifyInstance) {
     if (!a.user.can_issue) throw new HttpError(403, 'owner_only');
     if (change) {
       rateLimit(req, 'conn-change', 20, 15 * 60000);
+      if (!mfaRequired()) return a;
       const code = String(req.body?.totp || req.headers['x-totp'] || '');
       if (!verifyTotp(decrypt(a.user.totp_secret_enc).secret, code)) throw new HttpError(401, 'bad_code');
     }

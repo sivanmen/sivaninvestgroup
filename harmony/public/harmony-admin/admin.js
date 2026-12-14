@@ -93,6 +93,7 @@ function loginView(step = 'pw', error = '') {
       const r = await api('POST', '/login', { email: email.value.trim(), password: pw.value });
       if (!r.ok) return loginView('pw', r.status === 429 ? 'יותר מדי ניסיונות. נסו שוב מאוחר יותר.' : 'פרטי ההתחברות שגויים.');
       csrf = r.body.csrf; sessionStorage.setItem('h-csrf', csrf);
+      if (r.body.mfa_required === false) { me = r.body.user; location.hash = '#/'; return route(); }
       loginView('mfa');
     };
     pw.addEventListener('keydown', (e) => e.key === 'Enter' && go());
@@ -194,7 +195,7 @@ async function connectionsView() {
   if (!r.ok) { toast(errMsg(r.body)); location.hash = '#/'; return; }
   const c = r.body, st = c.settings;
   const totp = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', pattern: '[0-9]{6}', placeholder: '000000', class: 'mono totp-input', 'aria-label': 'קוד מאפליקציית האימות' });
-  const needCode = () => { const v = totp.value.trim(); if (!/^\d{6}$/.test(v)) { toast('הזינו קוד בן 6 ספרות מאפליקציית האימות'); totp.focus(); return null; } return v; };
+  const needCode = () => { if (me && me.mfa_required === false) return ''; const v = totp.value.trim(); if (!/^\d{6}$/.test(v)) { toast('הזינו קוד בן 6 ספרות מאפליקציית האימות'); totp.focus(); return null; } return v; };
   const after = (x, okMsg) => { if (x.ok) { toast(okMsg); totp.value = ''; connectionsView(); } else toast(errMsg(x.body)); };
   const setSecretRow = (s) => {
     const inp = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', dir: 'ltr', class: 'grow', placeholder: s.set ? '•••••••• (מוגדר, הזינו ערך חדש להחלפה)' : 'הדביקו כאן' });
@@ -220,7 +221,7 @@ async function connectionsView() {
     const a = h('input', { dir: 'ltr', class: 'mono', value: pd.area_template_id || '', placeholder: 'area_template_id' });
     const f = h('input', { dir: 'ltr', class: 'mono', value: pd.eot_signed_form_id || '', placeholder: 'eot_signed_form_id' });
     return h('div', { class: 'fields' },
-      h('div', { class: 'fld' }, h('label', { text: 'מזהה תבנית אזורי החתימה (area_template_id)' }), a, h('div', { class: 'muted small', text: 'תבנית שנבנתה ב־PowerDoc על אותו PDF, עם 14 אזורי Signature בשמות he_1_signature…en_7_signature. ממנה נלקחים המיקומים המדויקים.' })),
+      h('div', { class: 'fld' }, h('label', { text: 'מזהה תבנית אזורי החתימה (area_template_id, לא חובה)' }), a, h('div', { class: 'muted small', text: 'לא חובה. בלי תבנית, מיקומי 14 אזורי החתימה מחושבים אוטומטית מתוך ה־PDF שהמערכת מפיקה (נבדק מול PowerDoc). מלאו רק אם בניתם תבנית ידנית ב־PowerDoc.' })),
       h('div', { class: 'fld' }, h('label', { text: 'מזהה טופס EOT (eot_signed_form_id, לא חובה)' }), f),
       h('div', {}, h('button', { class: 'btn', type: 'button', onclick: async () => { const code = needCode(); if (!code) return;
         after(await api('PUT', '/connections/setting', { name: 'powerdoc', value: { area_template_id: a.value.trim(), eot_signed_form_id: f.value.trim() }, totp: code }), 'נשמר'); } }, 'שמירת מזהים')));
@@ -240,7 +241,6 @@ async function connectionsView() {
   if (st.mail_provider === 'resend' && !byName.RESEND_API_KEY.set) missing.push('נבחר Resend אבל אין מפתח.');
   if (st.mail_provider === 'sendmail') missing.push('שליחה מהשרת (sendmail): Gmail דוחה את המיילים עד שיוגדרו רשומות SPF ו־DKIM לדומיין ב־Cloudflare. מפתח Resend פותר זאת מיד.');
   if (!byName.POWERDOC_API_KEY.set || !byName.POWERDOC_ACCOUNT_TOKEN.set) missing.push('PowerDoc לא מחובר: חסר API Key ו/או AccountToken.');
-  if (!pd.area_template_id) missing.push('PowerDoc: חסרה תבנית אזורי חתימה (area_template_id).');
   if (st.signature_provider === 'mock') missing.push('ספק החתימה במצב דמו: החתימה מתבצעת בדף בדיקה פנימי ואינה חתימה מול PowerDoc.');
   if (!byName.WA_ACCESS_TOKEN.set || !byName.WA_PHONE_NUMBER_ID.set) missing.push('WhatsApp לא מחובר (PowerDoc אינה שולחת ב־WhatsApp, לכן נדרש חיבור WhatsApp משלנו).');
   if (!byName.RECAPTCHA_SECRET.set) missing.push('reCAPTCHA: חסר המפתח הסודי, ולכן הבדיקה בצד השרת כבויה.');
@@ -249,8 +249,8 @@ async function connectionsView() {
   $('#app').replaceChildren(h('div', { class: 'step conn' },
     h('p', {}, h('a', { href: '#/', text: '→ כל הבקשות' })),
     h('h1', { text: 'חיבורים והגדרות' }),
-    h('p', { class: 'muted', text: 'מפתחות נשמרים מוצפנים בשרת, מחוץ לתיקייה הציבורית. הדף לעולם לא מציג אותם בחזרה. כל שינוי דורש קוד עדכני מאפליקציית האימות.' }),
-    h('div', { class: 'card sticky-code' }, h('div', { class: 'row' }, h('b', { text: 'קוד אימות לשינוי:' }), totp, h('span', { class: 'muted small', text: 'הקוד מתחלף כל 30 שניות. הזינו אותו רגע לפני השמירה.' }))),
+    h('p', { class: 'muted', text: 'מפתחות נשמרים מוצפנים בשרת, מחוץ לתיקייה הציבורית. הדף לעולם לא מציג אותם בחזרה.' + (me && me.mfa_required === false ? ' כל שינוי נרשם ביומן.' : ' כל שינוי דורש קוד עדכני מאפליקציית האימות.') }),
+    me && me.mfa_required === false ? null : h('div', { class: 'card sticky-code' }, h('div', { class: 'row' }, h('b', { text: 'קוד אימות לשינוי:' }), totp, h('span', { class: 'muted small', text: 'הקוד מתחלף כל 30 שניות. הזינו אותו רגע לפני השמירה.' }))),
     missing.length ? h('div', { class: 'alert alert-err' }, h('b', { text: 'מה עדיין חסר:' }), h('ul', {}, ...missing.map((m) => h('li', { text: m })))) : h('div', { class: 'alert', text: 'כל החיבורים מוגדרים.' }),
     st.live_allowlist ? h('p', { class: 'muted small', text: `סביבת בדיקות: מיילים יוצאים בפועל רק אל ${st.live_allowlist.join(', ')}. כל נמען אחר נרשם כדמו.` }) : null,
 

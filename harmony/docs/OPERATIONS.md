@@ -129,3 +129,10 @@ npm run typecheck
 | `block <submissionId>` | ביטול |
 
 **הפעלה חיה:** במסך "חיבורים והגדרות" ← ספק חתימה = powerdoc. לפני כן חייבים לתקן SPF/DKIM, אחרת המשקיע לא יקבל את העותק החתום במייל.
+
+## עדכון 14.12.2026 · כניסה, מייל וחתימה פעילים בסביבת הבדיקות
+
+* **כניסה לניהול:** מייל וסיסמה בלבד, לבקשת סיוון (`"admin": { "mfa_required": false }` ב־`Config.json` הפרטי). גם שינויים במסך החיבורים לא דורשים קוד. החזרת אימות דו־שלבי: `true` (או מחיקת המפתח) והפעלה מחדש. CSRF, נעילה אחרי 10 ניסיונות ב־15 דקות ויומן כניסות נשארים.
+* **מייל:** `mail.provider = "resend"`. הדומיין sivaninvestgroup.com מאומת ב־Resend (DKIM ב־`resend._domainkey`, SPF על `send.`), ולכן Gmail מקבל. המפתח בשרת הוא מפתח שליחה בלבד, מוגבל לדומיין (`harmony-jetserver-sending`), ב־`.env` הפרטי. ה־allowlist של סביבת הבדיקות נשאר.
+* **חתימה:** `signature.provider = "powerdoc"`, PowerDoc שולח ללקוח במייל. לא נשלח `externalID`, כי PowerDoc מצמיד אותו לשם הלקוח בהזמנה.
+* **SPF/DKIM של שרת ה־cPanel** (רק אם חוזרים ל־sendmail): DKIM `default._domainkey` קיים בשרת ולא פורסם ב־Cloudflare. רשומת SPF לשורש הדומיין לא נוספה, כי לא ידוע אילו שירותים נוספים שולחים בשם הדומיין.

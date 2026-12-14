@@ -25,6 +25,8 @@ function readConfig() {
 }
 
 export const settings: any = readConfig();
+/** Two-step login (TOTP). Default on; the owner may turn it off in Config.json: "admin": { "mfa_required": false }. */
+export const mfaRequired = (): boolean => settings.admin?.mfa_required !== false;
 
 function req(name: string, fallback?: string) {
   const v = env[name] ?? fallback;
