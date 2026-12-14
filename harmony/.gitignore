@@ -1,0 +1,13 @@
+node_modules/
+# secrets, keys, documents and client data live OUTSIDE the repository (PRIVATE_DIR)
+.env
+.env.*
+!.env.example
+private/
+private-demo/
+store/
+outbox-mock/
+mock-provider/
+*.pem
+*.key
+__pycache__/

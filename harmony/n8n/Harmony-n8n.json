@@ -1,0 +1,79 @@
+{
+  "name": "HARMONY · dispatch (every minute)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "minutes", "minutesInterval": 1 } ] }
+      },
+      "id": "6a3c1d2e-0001-4b7a-9a10-harmony00001",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sivaninvestgroup.com/harmony-api/internal/dispatch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": false,
+        "options": {
+          "timeout": 50000,
+          "response": { "response": { "neverError": true, "fullResponse": true } }
+        }
+      },
+      "id": "6a3c1d2e-0002-4b7a-9a10-harmony00002",
+      "name": "POST /internal/dispatch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "credentials": { "httpHeaderAuth": { "id": "", "name": "HARMONY dispatch token (Authorization: Bearer …)" } }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            { "id": "c1", "leftValue": "={{ $json.statusCode }}", "rightValue": 200, "operator": { "type": "number", "operation": "equals" } },
+            { "id": "c2", "leftValue": "={{ $json.body.failed || 0 }}", "rightValue": 0, "operator": { "type": "number", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6a3c1d2e-0003-4b7a-9a10-harmony00003",
+      "name": "OK and no failures?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {},
+      "id": "6a3c1d2e-0004-4b7a-9a10-harmony00004",
+      "name": "Done",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [720, -100]
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'HARMONY dispatch: HTTP ' + $json.statusCode + ' · failed=' + ($json.body.failed ?? '?') + ' (details only in the HARMONY admin, never here)' }}"
+      },
+      "id": "6a3c1d2e-0005-4b7a-9a10-harmony00005",
+      "name": "Raise alert",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [720, 100]
+    }
+  ],
+  "connections": {
+    "Every minute": { "main": [ [ { "node": "POST /internal/dispatch", "type": "main", "index": 0 } ] ] },
+    "POST /internal/dispatch": { "main": [ [ { "node": "OK and no failures?", "type": "main", "index": 0 } ] ] },
+    "OK and no failures?": { "main": [ [ { "node": "Done", "type": "main", "index": 0 } ], [ { "node": "Raise alert", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1", "saveDataSuccessExecution": "none", "saveDataErrorExecution": "all", "timezone": "Asia/Jerusalem" },
+  "active": false,
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": false, "note": "Import INACTIVE. Create a Header Auth credential (Name: Authorization, Value: Bearer <DISPATCH_TOKEN>) and select it. Activate only after the server is deployed, scheduler=n8n, and Sivan approved go-live. n8n never approves, signs or picks a client: it only triggers the server's due jobs. Never run together with scheduler=local." }
+}

@@ -1,0 +1,46 @@
+{
+  "yesno": { "yes": { "he": "כן", "en": "Yes" }, "no": { "he": "לא", "en": "No" } },
+  "gender": { "male": { "he": "זכר", "en": "Male" }, "female": { "he": "נקבה", "en": "Female" } },
+  "gender_short": { "male": { "he": "ז", "en": "M" }, "female": { "he": "נ", "en": "F" } },
+  "marital": {
+    "single": { "he": "רווק/ה", "en": "Single" },
+    "married": { "he": "נשוי/אה", "en": "Married" },
+    "partner": { "he": "ידוע/ה בציבור", "en": "Domestic partner" },
+    "divorced": { "he": "גרוש/ה", "en": "Divorced" },
+    "widowed": { "he": "אלמן/ה", "en": "Widowed" }
+  },
+  "track": {
+    "A": { "he": "A", "en": "A", "name_he": "HARMONY Fund · ריבית בתום התקופה", "name_en": "HARMONY Fund · Interest at maturity" },
+    "B": { "he": "B", "en": "B", "name_he": "HARMONY Income · הכנסה רבעונית", "name_en": "HARMONY Income · Quarterly income" },
+    "C": { "he": "C", "en": "C", "name_he": "HARMONY Hybrid · הלוואה עם אופציית רכישה", "name_en": "HARMONY Hybrid · Loan with purchase option" },
+    "D": { "he": "D", "en": "D", "name_he": "Direct Owner · מקדמה לרכישה ללא ריבית", "name_en": "Direct Owner · Interest-free purchase advance" }
+  },
+  "wealth": {
+    "salary": { "he": "משכורת וחסכונות", "en": "Salary and savings" },
+    "business": { "he": "הכנסות מעסק", "en": "Business income" },
+    "property_sale": { "he": "מכירת נכס", "en": "Property sale" },
+    "inheritance": { "he": "ירושה או מתנה", "en": "Inheritance or gift" },
+    "investments": { "he": "רווחי השקעות", "en": "Investment returns" },
+    "pension": { "he": "פנסיה או פיצויים", "en": "Pension or severance" }
+  },
+  "purpose": {
+    "income": { "he": "הכנסה שוטפת", "en": "Regular income" },
+    "growth": { "he": "צמיחת הון", "en": "Capital growth" },
+    "property": { "he": "רכישת נכס", "en": "Property purchase" },
+    "diversification": { "he": "פיזור השקעות", "en": "Diversification" }
+  },
+  "transfer_source": {
+    "own_il": { "he": "חשבון אישי בישראל", "en": "Own account in Israel" },
+    "own_abroad": { "he": "חשבון אישי בחו״ל", "en": "Own account abroad" },
+    "joint": { "he": "חשבון משותף", "en": "Joint account" },
+    "company": { "he": "חשבון חברה בבעלותי", "en": "Company account I own" }
+  },
+  "relation": {
+    "spouse": { "he": "בן/בת זוג", "en": "Spouse" },
+    "child": { "he": "ילד/ה", "en": "Child" },
+    "parent": { "he": "הורה", "en": "Parent" },
+    "sibling": { "he": "אח/אחות", "en": "Sibling" },
+    "grandchild": { "he": "נכד/ה", "en": "Grandchild" },
+    "other": { "he": "אחר", "en": "Other" }
+  }
+}

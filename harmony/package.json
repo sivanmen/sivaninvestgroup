@@ -1,0 +1,29 @@
+{
+  "name": "harmony-onboarding",
+  "version": "2.0.0",
+  "description": "HARMONY Digital Onboarding V2 (standalone)",
+  "scripts": {
+    "start": "node src/server.ts",
+    "migrate": "node scripts/migrate.ts",
+    "create-user": "node scripts/create-user.ts",
+    "verify": "python3 -I spec/verify.py",
+    "build:mapping": "python3 -I tools/build_mapping.py",
+    "build:mail": "python3 -I tools/build_mail_assets.py",
+    "test": "node --test tests/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.9",
+    "nodemailer": "^7.0.13"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module"
+}
